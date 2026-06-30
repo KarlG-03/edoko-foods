@@ -11,6 +11,7 @@ import {
   clearAccessToken,
   clearRefreshToken,
   getAccessToken,
+  getRefreshToken,
   setAccessToken,
   setRefreshToken,
 } from '@/lib/auth-token';
@@ -115,6 +116,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const logout = useCallback(() => {
+    const refreshToken = getRefreshToken();
+    if (refreshToken) {
+      // Best-effort server-side revocation so the refresh token cannot be
+      // reused after logout; don't block the UI on the network call.
+      void fetch(`${requireApiBaseUrl()}/api/auth/logout`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ refreshToken }),
+      }).catch(() => {});
+    }
     clearAccessToken();
     clearRefreshToken();
     setToken(null);
