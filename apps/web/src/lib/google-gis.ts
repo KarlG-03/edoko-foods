@@ -33,6 +33,11 @@ export function loadGoogleIdentityScript(): Promise<void> {
     script.onerror = () => reject(new Error('Failed to load Google sign-in'));
     document.head.appendChild(script);
   });
+  // Don't cache a rejected load: drop it so a later call can retry instead of
+  // permanently returning the same failure for the rest of the session.
+  scriptPromise.catch(() => {
+    scriptPromise = null;
+  });
   return scriptPromise;
 }
 
