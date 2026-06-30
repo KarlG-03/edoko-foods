@@ -57,7 +57,22 @@ function baseHeaders(tokenOverride?: string): Record<string, string> {
   return h;
 }
 
-async function tryRefreshAccessToken(): Promise<string | null> {
+/**
+ * Holds the in-flight refresh so concurrent 401s share a single refresh call.
+ * The server rotates and revokes the refresh token on first use, so parallel
+ * refreshes with the same token would revoke each other and force a logout.
+ */
+let refreshInFlight: Promise<string | null> | null = null;
+
+function tryRefreshAccessToken(): Promise<string | null> {
+  if (refreshInFlight) return refreshInFlight;
+  refreshInFlight = doRefreshAccessToken().finally(() => {
+    refreshInFlight = null;
+  });
+  return refreshInFlight;
+}
+
+async function doRefreshAccessToken(): Promise<string | null> {
   const refreshToken = getRefreshToken();
   if (!refreshToken) return null;
   try {
