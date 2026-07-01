@@ -141,6 +141,9 @@ export class AuthService {
       where: { id: user.id },
       data: {
         emailVerifiedAt: user.emailVerifiedAt ?? new Date(),
+        // Single-use: clear the token so the link can't be replayed as a
+        // permanent passwordless login credential.
+        emailVerificationToken: null,
       },
     });
 
