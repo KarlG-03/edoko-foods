@@ -117,3 +117,27 @@ The following previously-logged items were implemented and committed on `dev-loc
 - **same-day events dropping off upcoming lists** → `54d373b` — added `common/date.util.ts#startOfUtcDay` and switched the 3 UI "upcoming list" queries (`orders.findAll` upcoming, `admin.getStats`, `admin.getAnalytics`) from `gt: now` to `gte: startOfUtcDay(now)`. The 2 reminder-window queries were left as-is (they already fire ~a day ahead correctly; changing them risked duplicate/past reminders).
 
 Still open for a decision: notification per-admin reminder window, API-key guard `req.user`, unvalidated order-status query, menu hard-delete FK, web refresh-race parity, bootstrap endpoint hardening.
+
+## 2026-07-02
+
+### apps/admin/src/pages/LoginPage.tsx:16 — `navigate()` called during render (CONFIRMED bug, deferred)
+
+**Finding:** The already-authenticated redirect calls `navigate()` in the component render body:
+```tsx
+if (isAuthenticated) {
+  navigate('/dashboard', { replace: true });
+  return null;
+}
+```
+
+**Context:** Calling `navigate()` (a router state update) synchronously during render is a React anti-pattern — it can produce a "Cannot update a component (Router) while rendering a different component (LoginPage)" warning and, in some flows, a redundant render. It triggers when an authenticated admin lands on `/login`. Every other guard in the codebase uses the declarative pattern (`RequireAdmin`, web `RequireAuth`/`RequireAnonymous` all `return <Navigate .../>`).
+
+**Why deferred (not auto-fixed):** This is a CONFIRMED bug with a clear fix, but `LoginPage.tsx` currently has ~16 lines of pre-existing uncommitted working-tree changes, and they overlap the redirect area. Auto-committing would bundle that WIP into the fix commit (the same commit-hygiene issue flagged in cycle 13, still awaiting your preference). Holding until you say how to handle dirty-file fixes.
+
+**Exact fix:** import `Navigate` from `react-router-dom` and replace the block with:
+```tsx
+if (isAuthenticated) {
+  return <Navigate to="/dashboard" replace />;
+}
+```
+(Keep `useNavigate` for the post-login `navigate('/dashboard')` in `handleSubmit`.)
