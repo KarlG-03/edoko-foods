@@ -3,6 +3,7 @@ import { OrderStatus } from '@prisma/client';
 import { PrismaService } from '../database/prisma.service';
 import { NotificationsService } from '../notifications/notifications.service';
 import { CreateOrderDto } from './dto/create-order.dto';
+import { startOfUtcDay } from '../common/date.util';
 
 @Injectable()
 export class OrdersService {
@@ -14,7 +15,14 @@ export class OrdersService {
     private readonly notificationsService: NotificationsService,
   ) {}
 
-  async findAll(status?: OrderStatus) {
+  async findAll(status?: OrderStatus, upcoming?: boolean) {
+    if (upcoming) {
+      return this.prisma.order.findMany({
+        where: { eventDate: { gte: startOfUtcDay() }, status: { notIn: ['CANCELLED'] } },
+        include: { items: { include: { menuItem: true } } },
+        orderBy: { eventDate: 'asc' },
+      });
+    }
     return this.prisma.order.findMany({
       where: status ? { status } : undefined,
       include: { items: { include: { menuItem: true } } },
