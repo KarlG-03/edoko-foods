@@ -21,8 +21,10 @@ import { JwtStrategy } from './jwt.strategy';
         if (!secret) {
           throw new Error('JWT_SECRET must be set (see apps/api/.env and root .env.example)');
         }
+        // Keep access tokens short-lived so refresh-token rotation/revocation
+        // governs session lifetime; a long-lived access JWT can't be revoked.
         const expiresIn = (config.get<string>('JWT_EXPIRES_IN') ??
-          '7d') as SignOptions['expiresIn'];
+          '15m') as SignOptions['expiresIn'];
         return {
           secret,
           signOptions: {
