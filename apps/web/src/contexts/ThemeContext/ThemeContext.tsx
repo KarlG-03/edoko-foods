@@ -21,9 +21,10 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     const stored = localStorage.getItem(STORAGE_KEY) as Theme | null;
     return stored ?? 'system';
   });
+  const [systemTheme, setSystemTheme] = useState<'light' | 'dark'>(getSystemTheme);
 
   const resolvedTheme: 'light' | 'dark' =
-    theme === 'system' ? getSystemTheme() : theme;
+    theme === 'system' ? systemTheme : theme;
 
   useEffect(() => {
     const root = document.documentElement;
@@ -34,16 +35,16 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     }
   }, [resolvedTheme]);
 
-  // Re-resolve when system preference changes (only when theme === 'system')
+  // Track the OS preference in state so resolvedTheme (and its consumers, e.g.
+  // the theme-color meta and the toggle icon) stay in sync on live OS changes.
   useEffect(() => {
-    if (theme !== 'system') return;
     const mq = window.matchMedia('(prefers-color-scheme: dark)');
     const handler = (e: MediaQueryListEvent) => {
-      document.documentElement.classList.toggle('dark', e.matches);
+      setSystemTheme(e.matches ? 'dark' : 'light');
     };
     mq.addEventListener('change', handler);
     return () => mq.removeEventListener('change', handler);
-  }, [theme]);
+  }, []);
 
   const setTheme = (next: Theme) => {
     localStorage.setItem(STORAGE_KEY, next);
