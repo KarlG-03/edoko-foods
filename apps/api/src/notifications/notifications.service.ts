@@ -1,9 +1,13 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { Cron, CronExpression } from '@nestjs/schedule';
-import { NotificationType } from '@prisma/client';
+import { NotificationType, Prisma } from '@prisma/client';
 import { PrismaService } from '../database/prisma.service';
 import { EmailService } from '../email/email.service';
 import { UpdateNotificationSettingsDto } from './dto/update-notification-settings.dto';
+
+type AdminWithSettings = Prisma.UserGetPayload<{
+  include: { notificationSettings: true };
+}>;
 
 @Injectable()
 export class NotificationsService {
@@ -62,62 +66,47 @@ export class NotificationsService {
   }
 
   async createOrderNotification(orderId: string, customerName: string) {
-    const admins = await this.prisma.user.findMany({
-      where: { isSuperAdmin: true },
-      include: { notificationSettings: true },
-    });
+    const admins = await this.findAdminsWithSettings();
+    const interested = admins.filter(
+      (a) => a.notificationSettings?.notifyOnNewOrder ?? true,
+    );
 
-    const now = new Date();
-    let inAppCreated = false;
-
-    for (const admin of admins) {
-      const s = admin.notificationSettings;
-      const wantsNewOrder = s?.notifyOnNewOrder ?? true;
-      const wantsInApp = s?.enableInApp ?? true;
-      const wantsEmail = s?.enableEmail ?? false;
-
-      if (!wantsNewOrder) continue;
-
-      if (wantsInApp && !inAppCreated) {
-        await this.prisma.notification.create({
-          data: {
-            orderId,
-            type: NotificationType.IN_APP,
-            title: 'New Catering Order',
-            message: `New order from ${customerName}. Review and confirm the details.`,
-            scheduledAt: now,
-            sentAt: now,
-          },
-        });
-        inAppCreated = true;
-      }
-
-      if (wantsEmail) {
-        await this.emailService
-          .sendGenericEmail(
-            admin.email,
-            'New Catering Order',
-            `You have a new catering order from ${customerName}. Log in to the admin panel to review and confirm.`,
-          )
-          .catch((err) =>
-            this.log.warn(
-              `Failed to send new-order email to ${admin.email}: ${err}`,
-            ),
-          );
-      }
+    if (interested.some((a) => a.notificationSettings?.enableInApp ?? true)) {
+      const now = new Date();
+      await this.prisma.notification.create({
+        data: {
+          orderId,
+          type: NotificationType.IN_APP,
+          title: 'New Catering Order',
+          message: `New order from ${customerName}. Review and confirm the details.`,
+          scheduledAt: now,
+          sentAt: now,
+        },
+      });
     }
+
+    const recipients = interested
+      .filter((a) => a.notificationSettings?.enableEmail ?? false)
+      .map((a) => a.email);
+    await this.sendEmails(
+      recipients,
+      'New Catering Order',
+      `You have a new catering order from ${customerName}. Log in to the admin panel to review and confirm.`,
+    );
   }
 
   @Cron(CronExpression.EVERY_HOUR)
   async checkUpcomingEvents() {
     this.log.log('Checking for upcoming catering events...');
 
-    const adminUsers = await this.prisma.user.findMany({
-      where: { isSuperAdmin: true },
-      include: { notificationSettings: true },
-    });
+    const adminUsers = await this.findAdminsWithSettings();
 
     if (!adminUsers.length) return;
+
+    // Reminder emails default to on unless an admin explicitly disabled them.
+    const reminderRecipients = adminUsers
+      .filter((a) => a.notificationSettings?.enableEmail !== false)
+      .map((a) => a.email);
 
     const maxHours = Math.max(
       ...adminUsers.map(
@@ -163,7 +152,8 @@ export class NotificationsService {
         },
       });
 
-      await this.trySendEmailNotification(
+      await this.sendEmails(
+        reminderRecipients,
         'Upcoming Catering Reminder',
         `Reminder: Catering for ${order.customerName} at ${order.eventLocation} is in approximately ${hoursUntil} hours (${order.eventTime}).`,
       );
@@ -176,19 +166,28 @@ export class NotificationsService {
     }
   }
 
-  private async trySendEmailNotification(subject: string, body: string) {
-    try {
-      const admins = await this.prisma.user.findMany({
-        where: { isSuperAdmin: true },
-        include: { notificationSettings: true },
-      });
+  private async findAdminsWithSettings(): Promise<AdminWithSettings[]> {
+    return this.prisma.user.findMany({
+      where: { isSuperAdmin: true },
+      include: { notificationSettings: true },
+    });
+  }
 
-      for (const admin of admins) {
-        if (admin.notificationSettings?.enableEmail === false) continue;
-        await this.emailService.sendGenericEmail(admin.email, subject, body);
+  /** Sends one email per recipient concurrently; failures are logged, never thrown. */
+  private async sendEmails(
+    recipients: string[],
+    subject: string,
+    body: string,
+  ) {
+    const results = await Promise.allSettled(
+      recipients.map((to) =>
+        this.emailService.sendGenericEmail(to, subject, body),
+      ),
+    );
+    for (const result of results) {
+      if (result.status === 'rejected') {
+        this.log.warn(`Failed to send "${subject}" email: ${result.reason}`);
       }
-    } catch (err) {
-      this.log.warn(`Failed to send email notification: ${err}`);
     }
   }
 }
