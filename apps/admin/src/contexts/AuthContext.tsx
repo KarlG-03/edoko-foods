@@ -44,14 +44,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [adminEmail, setAdminEmail] = useState<string | null>(null);
   const [profileResolved, setProfileResolved] = useState<boolean>(() => !getAccessToken());
 
-  // Verify the token is for a superadmin
+  // Verify the token is for a superadmin. Every path that clears the token
+  // (logout, session-expired, the catch below) already resets adminEmail and
+  // profileResolved itself, and login/initial state mark the profile
+  // unresolved, so this effect only needs to run the verification.
   useEffect(() => {
-    if (!token) {
-      setAdminEmail(null);
-      setProfileResolved(true);
-      return;
-    }
-    setProfileResolved(false);
+    if (!token) return;
     let cancelled = false;
     void (async () => {
       try {

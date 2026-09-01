@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { ArrowLeft, Ban } from 'lucide-react';
 import { Badge } from '@repo/ui';
@@ -15,10 +15,11 @@ export function UserSessionsPage() {
   const [sessions, setSessions] = useState<AdminSession[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  // Timestamp of the last successful load; expiry badges are computed against it.
+  const [loadedAt, setLoadedAt] = useState(0);
 
-  function load() {
+  const load = useCallback(() => {
     if (!id) return;
-    setLoading(true);
     Promise.all([
       adminFetch<AdminUser>(`/api/admin/users/${id}`),
       adminFetch<AdminSession[]>(`/api/admin/users/${id}/sessions`),
@@ -26,12 +27,15 @@ export function UserSessionsPage() {
       .then(([u, s]) => {
         setUser(u);
         setSessions(s);
+        setLoadedAt(Date.now());
       })
       .catch((e) => setError(e instanceof Error ? e.message : 'Failed to load'))
       .finally(() => setLoading(false));
-  }
+  }, [id]);
 
-  useEffect(load, [id]);
+  useEffect(() => {
+    load();
+  }, [load]);
 
   async function revokeSession(tokenId: string) {
     try {
@@ -102,7 +106,7 @@ export function UserSessionsPage() {
               <tbody>
                 {sessions.map((s) => {
                   const isExpiring =
-                    new Date(s.expiresAt).getTime() - Date.now() < 3 * 24 * 60 * 60 * 1000;
+                    new Date(s.expiresAt).getTime() - loadedAt < 3 * 24 * 60 * 60 * 1000;
                   return (
                     <tr key={s.id} className="border-b last:border-0">
                       <td className="px-4 py-2.5 text-muted-foreground max-w-xs truncate">

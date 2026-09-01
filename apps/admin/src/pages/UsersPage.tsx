@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Ban, ChevronRight, ShieldCheck, Trash2 } from 'lucide-react';
 import {
@@ -25,15 +25,16 @@ export function UsersPage() {
   const [pendingDelete, setPendingDelete] = useState<AdminUser | null>(null);
   const navigate = useNavigate();
 
-  function load() {
-    setLoading(true);
+  const load = useCallback(() => {
     adminFetch<AdminUser[]>('/api/admin/users')
       .then(setUsers)
       .catch((e) => setError(e instanceof Error ? e.message : 'Failed to load users'))
       .finally(() => setLoading(false));
-  }
+  }, []);
 
-  useEffect(load, []);
+  useEffect(() => {
+    load();
+  }, [load]);
 
   async function revokeTokens(userId: string) {
     try {

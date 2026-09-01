@@ -11,18 +11,21 @@ export function NotificationBell() {
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [unreadCount, setUnreadCount] = useState(0);
 
-  const load = useCallback(async () => {
-    try {
-      const [items, count] = await Promise.all([
+  const load = useCallback(
+    () =>
+      Promise.all([
         adminFetch<Notification[]>('/api/notifications?unread=true'),
         adminFetch<number>('/api/notifications/unread-count'),
-      ]);
-      setNotifications(items.slice(0, 10));
-      setUnreadCount(count);
-    } catch {
-      // handled silently
-    }
-  }, []);
+      ])
+        .then(([items, count]) => {
+          setNotifications(items.slice(0, 10));
+          setUnreadCount(count);
+        })
+        .catch(() => {
+          // handled silently
+        }),
+    [],
+  );
 
   useEffect(() => {
     load();

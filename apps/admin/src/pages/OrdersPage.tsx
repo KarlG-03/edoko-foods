@@ -93,25 +93,23 @@ export function OrdersPage() {
       .catch(() => {});
   }, []);
 
-  const loadOrders = useCallback(async () => {
-    setLoading(true);
-    try {
-      let qs = '';
-      if (filter === 'upcoming') qs = '?upcoming=true';
-      else if (filter !== 'all') qs = `?status=${filter}`;
-      const data = await adminFetch<Order[]>(`/api/orders${qs}`);
-      setOrders(data);
-    } catch {
-      // handled silently
-    } finally {
-      setLoading(false);
-    }
+  const loadOrders = useCallback(() => {
+    let qs = '';
+    if (filter === 'upcoming') qs = '?upcoming=true';
+    else if (filter !== 'all') qs = `?status=${filter}`;
+    return adminFetch<Order[]>(`/api/orders${qs}`)
+      .then(setOrders)
+      .catch(() => {
+        // handled silently
+      })
+      .finally(() => setLoading(false));
   }, [filter]);
 
   useEffect(() => { loadOrders(); }, [loadOrders]);
 
   function setFilterAndParams(f: FilterMode) {
     setFilter(f);
+    setLoading(true);
     setExpandedId(null);
     if (f === 'upcoming') setSearchParams({ upcoming: 'true' });
     else if (f === 'all') setSearchParams({});

@@ -50,16 +50,16 @@ export function MenuPage() {
   const [deleteTarget, setDeleteTarget] = useState<MenuItem | null>(null);
   const [filter, setFilter] = useState('');
 
-  const loadItems = useCallback(async () => {
-    try {
-      const data = await adminFetch<MenuItem[]>('/api/menu/all');
-      setItems(data);
-    } catch {
-      // handled silently
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+  const loadItems = useCallback(
+    () =>
+      adminFetch<MenuItem[]>('/api/menu/all')
+        .then(setItems)
+        .catch(() => {
+          // handled silently
+        })
+        .finally(() => setLoading(false)),
+    [],
+  );
 
   useEffect(() => { loadItems(); }, [loadItems]);
 
