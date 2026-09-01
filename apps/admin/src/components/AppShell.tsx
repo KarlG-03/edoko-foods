@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { Suspense, useState } from 'react';
 import { NavLink, Outlet, useNavigate } from 'react-router-dom';
 import {
   BarChart3,
@@ -185,7 +185,10 @@ export function AppShell() {
         </header>
 
         <main className="flex-1 overflow-auto">
-          <Outlet />
+          {/* Keeps the shell visible while a lazy-loaded route chunk downloads. */}
+          <Suspense fallback={null}>
+            <Outlet />
+          </Suspense>
         </main>
       </div>
     </div>
