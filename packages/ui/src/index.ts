@@ -33,6 +33,7 @@ export {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from './components/dropdown-menu';
+export { ErrorBoundary, ErrorFallback } from './components/error-boundary';
 export { Input } from './components/input';
 export { Label } from './components/label';
 export { NativeSelect } from './components/NativeSelect';
