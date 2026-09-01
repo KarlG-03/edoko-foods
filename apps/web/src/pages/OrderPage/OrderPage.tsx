@@ -51,6 +51,9 @@ export function OrderPage() {
   const [customerName, setCustomerName] = useState('');
   const [customerEmail, setCustomerEmail] = useState('');
   const [customerPhone, setCustomerPhone] = useState('');
+  // Honeypot: visually hidden, so humans leave it empty; the API rejects
+  // submissions where a bot auto-filled it.
+  const [website, setWebsite] = useState('');
 
   const [policy, setPolicy] = useState<OrderPolicy>(DEFAULT_ORDER_POLICY);
   useEffect(() => {
@@ -99,6 +102,7 @@ export function OrderPage() {
           eventLocation,
           guestCount: parseInt(guestCount, 10),
           specialRequests: specialRequests || undefined,
+          website: website || undefined,
           items: items.map((i) => ({ menuItemId: i.item.id, quantity: i.quantity })),
         }),
       });
@@ -306,6 +310,17 @@ export function OrderPage() {
               onChange={(e) => setCustomerPhone(e.target.value)}
             />
           </Field>
+          <div aria-hidden="true" className="absolute -left-[9999px] top-0 h-px w-px overflow-hidden">
+            <label htmlFor="website">Website</label>
+            <input
+              id="website"
+              type="text"
+              tabIndex={-1}
+              autoComplete="off"
+              value={website}
+              onChange={(e) => setWebsite(e.target.value)}
+            />
+          </div>
         </div>
       )}
 

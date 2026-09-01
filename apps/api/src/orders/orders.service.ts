@@ -1,4 +1,6 @@
 import {
+  BadRequestException,
+  ConflictException,
   Inject,
   Injectable,
   Logger,
@@ -53,7 +55,9 @@ export class OrdersService {
   }
 
   async create(dto: CreateOrderDto) {
+    this.assertNotSpam(dto);
     this.orderPolicy.assertSatisfies(dto);
+    await this.assertNotDuplicate(dto);
 
     const menuItemIds = dto.items.map((i) => i.menuItemId);
     const menuItems = await this.prisma.menuItem.findMany({
@@ -99,6 +103,30 @@ export class OrdersService {
     this.dispatchOrderCreatedEffects(order);
 
     return order;
+  }
+
+  /** Rejects bot submissions that filled the hidden honeypot field. */
+  private assertNotSpam(dto: CreateOrderDto): void {
+    if (!dto.website) return;
+    this.log.warn('Order submission rejected: honeypot field was filled');
+    throw new BadRequestException('Unable to process order');
+  }
+
+  /** Rejects a resubmission for the same email and event date. */
+  private async assertNotDuplicate(dto: CreateOrderDto): Promise<void> {
+    const existing = await this.prisma.order.findFirst({
+      where: {
+        customerEmail: dto.customerEmail,
+        eventDate: new Date(dto.eventDate),
+        status: { not: 'CANCELLED' },
+      },
+      select: { id: true },
+    });
+    if (existing) {
+      throw new ConflictException(
+        'An order for this email and event date already exists — contact us to update your booking.',
+      );
+    }
   }
 
   /** Fire-and-forget side effects — the order is already persisted. */

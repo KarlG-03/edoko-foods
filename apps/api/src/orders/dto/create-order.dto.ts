@@ -71,4 +71,11 @@ export class CreateOrderDto {
   @ValidateNested({ each: true })
   @Type(() => OrderItemDto)
   items: OrderItemDto[];
+
+  // Honeypot: hidden on the form, so humans leave it empty; bots that
+  // auto-fill every field reveal themselves here.
+  @IsString()
+  @IsOptional()
+  @MaxLength(200)
+  website?: string;
 }

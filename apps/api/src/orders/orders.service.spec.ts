@@ -1,4 +1,8 @@
-import { NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  NotFoundException,
+} from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { EmailService } from '../email/email.service';
 import { NotificationsService } from '../notifications/notifications.service';
@@ -32,7 +36,7 @@ function makeDto(overrides: Partial<CreateOrderDto> = {}): CreateOrderDto {
 describe('OrdersService.create', () => {
   let prisma: {
     menuItem: { findMany: jest.Mock };
-    order: { create: jest.Mock };
+    order: { create: jest.Mock; findFirst: jest.Mock };
   };
   let email: { sendOrderConfirmationEmail: jest.Mock };
   let notifications: { createOrderNotification: jest.Mock };
@@ -52,6 +56,7 @@ describe('OrdersService.create', () => {
           .mockImplementation(({ data }) =>
             Promise.resolve({ ...data, id: 'order-1', items: undefined }),
           ),
+        findFirst: jest.fn().mockResolvedValue(null),
       },
     };
     email = {
@@ -98,6 +103,20 @@ describe('OrdersService.create', () => {
       'We cater events of at least 10 guests',
     );
     expect(prisma.menuItem.findMany).not.toHaveBeenCalled();
+  });
+
+  it('rejects submissions that filled the honeypot field before touching the database', async () => {
+    await expect(
+      service.create(makeDto({ website: 'https://spam.example' })),
+    ).rejects.toThrow(BadRequestException);
+    expect(prisma.order.findFirst).not.toHaveBeenCalled();
+    expect(prisma.order.create).not.toHaveBeenCalled();
+  });
+
+  it('rejects a duplicate submission for the same email and event date', async () => {
+    prisma.order.findFirst.mockResolvedValue({ id: 'existing-order' });
+    await expect(service.create(makeDto())).rejects.toThrow(ConflictException);
+    expect(prisma.order.create).not.toHaveBeenCalled();
   });
 
   it('sends the customer a confirmation email after creating the order', async () => {
