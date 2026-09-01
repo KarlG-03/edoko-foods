@@ -1,26 +1,43 @@
 # Admin Setup
 
-Steps to create the first superadmin account on a fresh local or production environment.
+## Seeded Admin Account
 
-## Local Dev
+The database seed creates the first superadmin from environment variables — no credentials are stored in the repo. Set them in `apps/api/.env` first:
+
+```env
+SEED_ADMIN_EMAIL=you@example.com
+SEED_ADMIN_PASSWORD=a-strong-password
+```
+
+Run the seed (safe to re-run — uses upsert):
+
+```bash
+pnpm --filter api prisma:seed
+```
+
+Then open `http://localhost:5191` and sign in with those credentials.
+
+---
+
+## Manual Bootstrap (alternative / production)
+
+Use this if you need to promote a different account on a server where you can't run the seed directly.
 
 ### Prerequisites
 
-- API running on `http://localhost:2010` (`pnpm dev` or `pnpm dev:api`)
-- `ADMIN_BOOTSTRAP_SECRET` set in `apps/api/.env`
+- API running on `http://localhost:2010`
+- `ADMIN_BOOTSTRAP_SECRET` set in `apps/api/.env` — use a long random value and never commit it:
 
 ```env
-ADMIN_BOOTSTRAP_SECRET=edoko-admin-2026
+ADMIN_BOOTSTRAP_SECRET=<generate with: openssl rand -hex 32>
 ```
-
----
 
 ### Step 1 — Register an account
 
 ```bash
 curl -X POST http://localhost:2010/api/auth/register \
   -H "Content-Type: application/json" \
-  -d '{"email":"admin@edoko.com","password":"Admin1234!"}'
+  -d '{"email":"you@example.com","password":"YourPassword1!"}'
 ```
 
 ### Step 2 — Promote to superadmin
@@ -28,17 +45,17 @@ curl -X POST http://localhost:2010/api/auth/register \
 ```bash
 curl -X POST http://localhost:2010/api/admin/bootstrap \
   -H "Content-Type: application/json" \
-  -d '{"email":"admin@edoko.com","secret":"edoko-admin-2026"}'
+  -d '{"email":"you@example.com","secret":"<your ADMIN_BOOTSTRAP_SECRET>"}'
 ```
 
 Expected response:
 ```json
-{ "message": "admin@edoko.com is now a superadmin" }
+{ "message": "you@example.com is now a superadmin" }
 ```
 
 ### Step 3 — Log in to the admin panel
 
-Open `http://localhost:5191` and sign in with the credentials from Step 1.
+Open `http://localhost:5191` and sign in.
 
 ---
 
@@ -54,6 +71,6 @@ Open `http://localhost:5191` and sign in with the credentials from Step 1.
 
 ## Production
 
-Replace `http://localhost:2005` with your deployed API URL, and set `ADMIN_BOOTSTRAP_SECRET` in the Render dashboard environment variables.
+Replace `http://localhost:2010` with your deployed API URL, and set `ADMIN_BOOTSTRAP_SECRET` in the Render dashboard environment variables.
 
 > The bootstrap endpoint can be called multiple times to promote additional accounts. It does nothing if the account is already a superadmin.

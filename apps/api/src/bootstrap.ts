@@ -4,6 +4,7 @@ import { NestFactory } from '@nestjs/core';
 import helmet from 'helmet';
 import { json } from 'body-parser';
 import { AppModule } from './app.module';
+import { PrismaExceptionFilter } from './common/prisma-exception.filter';
 
 export async function createApp() {
   if (process.env.NODE_ENV === 'production' && !process.env.JWT_SECRET) {
@@ -13,10 +14,12 @@ export async function createApp() {
   const app = await NestFactory.create(AppModule);
   app.enableShutdownHooks();
 
-  app.use(helmet({
-    contentSecurityPolicy: false,
-    crossOriginEmbedderPolicy: false,
-  }));
+  // JSON-only API: helmet's default CSP is safe here and hardens any HTML error output.
+  app.use(
+    helmet({
+      crossOriginEmbedderPolicy: false,
+    }),
+  );
 
   app.use(json());
 
@@ -27,6 +30,8 @@ export async function createApp() {
       forbidNonWhitelisted: true,
     }),
   );
+
+  app.useGlobalFilters(new PrismaExceptionFilter());
 
   const origins = process.env.CORS_ORIGIN?.split(',')
     .map((o) => o.trim())
@@ -44,4 +49,3 @@ export async function createApp() {
   app.setGlobalPrefix('api');
   return app;
 }
-

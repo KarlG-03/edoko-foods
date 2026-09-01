@@ -40,7 +40,7 @@ pnpm install
 ## What to keep
 
 - Auth module and admin panel (unless client doesn't need admin)
-- `.cursor/rules/` and `.github/` instructions — update paths if needed, don't delete security rules
+- `.cursor/rules/` — update paths if needed, don't delete security rules
 - `apps/web/src/lib/api.ts` / `apps/admin/src/lib/api.ts` — token refresh pattern
 - Deploy scripts and env validation patterns
 

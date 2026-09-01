@@ -129,6 +129,7 @@ model NotificationSetting {
   id                  String  @id @default(uuid())
   userId              String  @unique
   user                User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  notifyOnNewOrder    Boolean @default(true)
   enableInApp         Boolean @default(true)
   enableEmail         Boolean @default(false)
   reminderHoursBefore Int     @default(24)

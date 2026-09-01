@@ -76,16 +76,26 @@ export class AdminService {
       recentOrders,
     ] = await Promise.all([
       this.prisma.user.count(),
-      this.prisma.refreshToken.count({ where: { revokedAt: null, expiresAt: { gt: now } } }),
+      this.prisma.refreshToken.count({
+        where: { revokedAt: null, expiresAt: { gt: now } },
+      }),
       this.prisma.order.count(),
       this.prisma.order.count({ where: { status: 'PENDING' } }),
       this.prisma.order.count({ where: { status: 'CONFIRMED' } }),
       this.prisma.order.count({ where: { status: 'IN_PROGRESS' } }),
       this.prisma.order.count({ where: { status: 'COMPLETED' } }),
       this.prisma.order.count({ where: { status: 'CANCELLED' } }),
-      this.prisma.order.count({ where: { eventDate: { gte: startOfUtcDay(now) }, status: { notIn: ['CANCELLED'] } } }),
+      this.prisma.order.count({
+        where: {
+          eventDate: { gte: startOfUtcDay(now) },
+          status: { notIn: ['CANCELLED'] },
+        },
+      }),
       this.prisma.menuItem.count({ where: { isAvailable: true } }),
-      this.prisma.order.aggregate({ where: { status: 'COMPLETED' }, _sum: { totalAmount: true } }),
+      this.prisma.order.aggregate({
+        where: { status: 'COMPLETED' },
+        _sum: { totalAmount: true },
+      }),
       this.prisma.order.findMany({
         orderBy: { createdAt: 'desc' },
         take: 6,
@@ -196,7 +206,8 @@ export class AdminService {
       select: { id: true, revokedAt: true },
     });
     if (!token) throw new NotFoundException('Session not found');
-    if (token.revokedAt) throw new BadRequestException('Session already revoked');
+    if (token.revokedAt)
+      throw new BadRequestException('Session already revoked');
 
     await this.prisma.refreshToken.update({
       where: { id: tokenId },
@@ -248,7 +259,16 @@ export class AdminService {
     });
 
     // Monthly trend — last 6 months
-    const monthlyMap = new Map<string, { month: string; year: number; monthNum: number; orders: number; revenue: number }>();
+    const monthlyMap = new Map<
+      string,
+      {
+        month: string;
+        year: number;
+        monthNum: number;
+        orders: number;
+        revenue: number;
+      }
+    >();
     for (let i = 5; i >= 0; i--) {
       const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
       const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
@@ -275,7 +295,8 @@ export class AdminService {
     // All-time revenue stats (completed only)
     const completedOrders = allOrders.filter((o) => o.status === 'COMPLETED');
     const totalRevenue = completedOrders.reduce((s, o) => s + o.totalAmount, 0);
-    const avgOrderValue = completedOrders.length > 0 ? totalRevenue / completedOrders.length : 0;
+    const avgOrderValue =
+      completedOrders.length > 0 ? totalRevenue / completedOrders.length : 0;
     const totalGuests = completedOrders.reduce((s, o) => s + o.guestCount, 0);
 
     // Best month by revenue
@@ -283,16 +304,30 @@ export class AdminService {
     for (const order of completedOrders) {
       const d = new Date(order.createdAt);
       const key = d.toLocaleString('en-PH', { month: 'long', year: 'numeric' });
-      allMonthlyRevMap.set(key, (allMonthlyRevMap.get(key) ?? 0) + order.totalAmount);
+      allMonthlyRevMap.set(
+        key,
+        (allMonthlyRevMap.get(key) ?? 0) + order.totalAmount,
+      );
     }
     let bestMonth = '—';
     let bestMonthRevenue = 0;
     for (const [month, rev] of allMonthlyRevMap) {
-      if (rev > bestMonthRevenue) { bestMonthRevenue = rev; bestMonth = month; }
+      if (rev > bestMonthRevenue) {
+        bestMonthRevenue = rev;
+        bestMonth = month;
+      }
     }
 
     // Top menu items by order frequency (across ALL orders)
-    const itemMap = new Map<string, { name: string; category: string; orderCount: number; totalRevenue: number }>();
+    const itemMap = new Map<
+      string,
+      {
+        name: string;
+        category: string;
+        orderCount: number;
+        totalRevenue: number;
+      }
+    >();
     for (const order of allOrders) {
       for (const item of order.items) {
         const key = item.menuItem.name;
@@ -316,7 +351,10 @@ export class AdminService {
 
     // Upcoming events
     const upcomingEvents = await this.prisma.order.findMany({
-      where: { eventDate: { gte: startOfUtcDay(now) }, status: { notIn: ['CANCELLED'] } },
+      where: {
+        eventDate: { gte: startOfUtcDay(now) },
+        status: { notIn: ['CANCELLED'] },
+      },
       orderBy: { eventDate: 'asc' },
       take: 10,
       select: {
@@ -335,11 +373,21 @@ export class AdminService {
       monthlyTrend,
       topMenuItems,
       upcomingEvents,
-      allTime: { totalRevenue, avgOrderValue, totalOrders: allOrders.length, totalGuests, bestMonth, bestMonthRevenue },
+      allTime: {
+        totalRevenue,
+        avgOrderValue,
+        totalOrders: allOrders.length,
+        totalGuests,
+        bestMonth,
+        bestMonthRevenue,
+      },
     };
   }
 
-  async deleteUser(targetUserId: string, requestingUserId: string): Promise<void> {
+  async deleteUser(
+    targetUserId: string,
+    requestingUserId: string,
+  ): Promise<void> {
     if (targetUserId === requestingUserId) {
       throw new BadRequestException('Cannot delete your own account via admin');
     }

@@ -1,1 +1,0 @@
-export { LegacyAuthRedirect } from './LegacyAuthRedirect';

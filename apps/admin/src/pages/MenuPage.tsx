@@ -125,14 +125,16 @@ export function MenuPage() {
   );
 
   return (
-    <div className="p-6 space-y-6">
-      <div className="flex items-center justify-between">
+    <div className="p-4 sm:p-6 space-y-4 sm:space-y-6">
+      <div className="flex items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Menu Items</h1>
+          <h1 className="text-xl sm:text-2xl font-semibold tracking-tight">Menu Items</h1>
           <p className="text-sm text-muted-foreground">{items.length} items total</p>
         </div>
-        <Button onClick={openCreate}>
-          <Plus className="mr-1 size-4" /> Add Item
+        <Button onClick={openCreate} size="sm">
+          <Plus className="mr-1 size-4" />
+          <span className="hidden sm:inline">Add Item</span>
+          <span className="sm:hidden">Add</span>
         </Button>
       </div>
 
@@ -146,8 +148,8 @@ export function MenuPage() {
       {loading ? (
         <p className="text-muted-foreground">Loading...</p>
       ) : (
-        <div className="rounded-lg border">
-          <table className="w-full text-sm">
+        <div className="rounded-lg border overflow-x-auto">
+          <table className="w-full min-w-[560px] text-sm">
             <thead>
               <tr className="border-b bg-muted/50">
                 <th className="px-4 py-3 text-left font-medium">Name</th>

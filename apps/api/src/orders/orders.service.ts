@@ -1,8 +1,16 @@
-import { Inject, Injectable, Logger, NotFoundException, forwardRef } from '@nestjs/common';
-import { OrderStatus } from '@prisma/client';
+import {
+  Inject,
+  Injectable,
+  Logger,
+  NotFoundException,
+  forwardRef,
+} from '@nestjs/common';
+import { Order, OrderStatus } from '@prisma/client';
 import { PrismaService } from '../database/prisma.service';
+import { EmailService } from '../email/email.service';
 import { NotificationsService } from '../notifications/notifications.service';
 import { CreateOrderDto } from './dto/create-order.dto';
+import { OrderPolicyService } from './order-policy.service';
 import { startOfUtcDay } from '../common/date.util';
 
 @Injectable()
@@ -11,6 +19,8 @@ export class OrdersService {
 
   constructor(
     private readonly prisma: PrismaService,
+    private readonly emailService: EmailService,
+    private readonly orderPolicy: OrderPolicyService,
     @Inject(forwardRef(() => NotificationsService))
     private readonly notificationsService: NotificationsService,
   ) {}
@@ -18,7 +28,10 @@ export class OrdersService {
   async findAll(status?: OrderStatus, upcoming?: boolean) {
     if (upcoming) {
       return this.prisma.order.findMany({
-        where: { eventDate: { gte: startOfUtcDay() }, status: { notIn: ['CANCELLED'] } },
+        where: {
+          eventDate: { gte: startOfUtcDay() },
+          status: { notIn: ['CANCELLED'] },
+        },
         include: { items: { include: { menuItem: true } } },
         orderBy: { eventDate: 'asc' },
       });
@@ -40,6 +53,8 @@ export class OrdersService {
   }
 
   async create(dto: CreateOrderDto) {
+    this.orderPolicy.assertSatisfies(dto);
+
     const menuItemIds = dto.items.map((i) => i.menuItemId);
     const menuItems = await this.prisma.menuItem.findMany({
       where: { id: { in: menuItemIds }, isAvailable: true },
@@ -50,7 +65,9 @@ export class OrdersService {
     const orderItems = dto.items.map((item) => {
       const unitPrice = priceMap.get(item.menuItemId);
       if (unitPrice === undefined) {
-        throw new NotFoundException(`Menu item ${item.menuItemId} not found or unavailable`);
+        throw new NotFoundException(
+          `Menu item ${item.menuItemId} not found or unavailable`,
+        );
       }
       return {
         menuItemId: item.menuItemId,
@@ -79,12 +96,31 @@ export class OrdersService {
     });
 
     this.log.log(`Order ${order.id} created for ${dto.customerName}`);
-
-    this.notificationsService
-      .createOrderNotification(order.id, dto.customerName)
-      .catch((err) => this.log.warn(`Failed to create notification: ${err}`));
+    this.dispatchOrderCreatedEffects(order);
 
     return order;
+  }
+
+  /** Fire-and-forget side effects — the order is already persisted. */
+  private dispatchOrderCreatedEffects(order: Order): void {
+    this.notificationsService
+      .createOrderNotification(order.id, order.customerName)
+      .catch((err) => this.log.warn(`Failed to create notification: ${err}`));
+
+    this.emailService
+      .sendOrderConfirmationEmail({
+        to: order.customerEmail,
+        customerName: order.customerName,
+        orderId: order.id,
+        eventDate: order.eventDate,
+        eventTime: order.eventTime,
+        eventLocation: order.eventLocation,
+        guestCount: order.guestCount,
+        totalAmount: order.totalAmount,
+      })
+      .catch((err) =>
+        this.log.warn(`Failed to send order confirmation: ${err}`),
+      );
   }
 
   async updateStatus(id: string, status: OrderStatus) {

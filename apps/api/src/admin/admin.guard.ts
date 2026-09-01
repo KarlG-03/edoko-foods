@@ -23,7 +23,9 @@ export class AdminGuard implements CanActivate {
     ]);
     if (isPublic) return true;
 
-    const req = context.switchToHttp().getRequest<Request & { user?: { userId: string } }>();
+    const req = context
+      .switchToHttp()
+      .getRequest<Request & { user?: { userId: string } }>();
     const userId = req.user?.userId;
     if (!userId) throw new ForbiddenException('Access denied');
 

@@ -45,6 +45,11 @@ export class AdminController {
     return this.admin.getStats();
   }
 
+  @Get('analytics')
+  getAnalytics() {
+    return this.admin.getAnalytics();
+  }
+
   @Get('users')
   listUsers() {
     return this.admin.listUsers();

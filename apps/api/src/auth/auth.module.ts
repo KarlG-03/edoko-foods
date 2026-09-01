@@ -19,7 +19,9 @@ import { JwtStrategy } from './jwt.strategy';
       useFactory: (config: ConfigService) => {
         const secret = config.get<string>('JWT_SECRET');
         if (!secret) {
-          throw new Error('JWT_SECRET must be set (see apps/api/.env and root .env.example)');
+          throw new Error(
+            'JWT_SECRET must be set (see apps/api/.env and root .env.example)',
+          );
         }
         // Keep access tokens short-lived so refresh-token rotation/revocation
         // governs session lifetime; a long-lived access JWT can't be revoked.

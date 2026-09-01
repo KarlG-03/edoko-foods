@@ -1,0 +1,53 @@
+---
+description: Enterprise-grade architecture, robustness, and security standards for all code in this monorepo
+alwaysApply: true
+---
+
+# Enterprise standards
+
+> These rules extend (and tighten) `core-standards.mdc`. Where limits overlap, the **stricter** limit here wins.
+
+## Architecture & design
+
+- **Enterprise standard**: Every implementation must be enterprise-level and industry-standard. No quick fixes, hacks, or hardcoded shortcuts.
+- **KISS**: Keep it simple. Avoid over-engineering. Choose the cleanest, most maintainable solution that meets the requirement.
+- **DRY**: Don't repeat yourself. Extract duplicate logic, redundant blocks, and boilerplate into reusable modules.
+- **YAGNI**: Remove speculative future-proofing, unused functions, and dead code.
+- **Separation of concerns**: Keep business logic completely separate from UI, frameworks, and data-access layers.
+- **Stateless design**: Prefer stateless functions and immutable data structures to avoid side effects and ensure thread safety.
+- **Strict domain boundaries**: Group code into highly independent modules by business domain. Modules must never couple to each other's internal structures.
+- **Module encapsulation**: Keep a module's internals (data models, helper services) private. Expose functionality only via an explicit public interface or API facade.
+- **No cross-domain database joins**: Each module manages its own data access. Cross-domain database transactions or raw joins across module tables are banned.
+
+## Size limits & complexity controls
+
+- **Max file size**: 300 lines per file. If exceeded, split into smaller, dedicated sub-modules.
+- **Max function size**: 25 lines per function. A function does exactly one thing; extract sub-steps if it grows beyond that.
+- **Clean parameters**: Max 3 parameters per function. If more are needed, combine them into a structured config object or DTO.
+
+## Code robustness & execution
+
+- **Fail-fast**: Validate data, types, and inputs immediately. Use early-exit guard clauses to eliminate deep nesting.
+- **Defensive programming**: Never assume external APIs, databases, or inputs are safe or available. Implement timeouts, fallbacks, and circuit breakers.
+- **Explicit over implicit**: Avoid "magic" code, hidden behaviors, and implicit type conversions. State intent explicitly.
+- **Resource management**: Always close, flush, or dispose of database connections, file streams, and network sockets via standard constructs (`try`/`finally`, `using`, etc.).
+- **Testability & dependency injection**: Never hardcode dependency creation inside a class. Use DI so modules are loosely coupled and unit-testable.
+- **Async & non-blocking**: Use asynchronous, non-blocking I/O for all database, file-system, and network calls for high throughput under load.
+
+## Security, logging & production readiness
+
+- **Secure by design**: Sanitize all inputs to prevent injection. Enforce least-privilege access. Never log passwords or PII.
+- **Observability & logging**: Every critical transaction or failure must have structured logging (context, timestamps, IDs) for enterprise tracing.
+- **Graceful degradation**: Wrap third-party calls in robust error handling. The app must fail gracefully without crashing the whole system.
+- **Rate limiting & throttling**: All public endpoints and resource-heavy internal logic must implement rate limiting to prevent DoS and brute-force attacks.
+- **Data encryption & hashing**: Encrypt sensitive data at rest and in transit. Hash passwords with strong, slow algorithms (bcrypt or Argon2) with per-record salting.
+- **No insecure direct object references (IDOR)**: Never expose raw primary keys or internal IDs in URLs or API bodies. Use opaque UUIDs and access-token validation to authorize data requests.
+
+## Violation report format
+
+When reviewing code and a violation of any rule above is found, report it exactly in this structure:
+
+1. **Rule Broken** — name of the specific rule.
+2. **Problematic Code** — the snippet causing the violation.
+3. **Enterprise-Grade Refactor** — the complete, production-ready optimized code block.
+4. **Architectural Benefit** — a brief explanation of why the change improves the system.

@@ -1,132 +1,169 @@
-import { useEffect, useState } from 'react';
+import { Skeleton } from '@repo/ui';
+import { CalendarCheck, Search } from 'lucide-react';
+import { type ReactNode, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import {
-  Button,
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-  Tabs,
-  TabsContent,
-  TabsList,
-  TabsTrigger,
-} from '@repo/ui';
-import { ChefHat } from 'lucide-react';
+import { MenuCard } from '@/components/MenuCard';
 import { publicJson } from '@/lib/api';
+import { CATEGORY_LABELS, CATEGORY_ORDER, formatPeso } from '@/lib/format';
+import { useCart } from '@/stores/cart';
 import type { MenuCategory, MenuItem } from '@/lib/types';
 
-const CATEGORIES: { value: MenuCategory | 'ALL'; label: string }[] = [
-  { value: 'ALL', label: 'All' },
-  { value: 'APPETIZER', label: 'Appetizers' },
-  { value: 'MAIN', label: 'Mains' },
-  { value: 'DESSERT', label: 'Desserts' },
-  { value: 'BEVERAGE', label: 'Beverages' },
-  { value: 'PACKAGE', label: 'Packages' },
-];
-
 export function MenuPage() {
-  const [items, setItems] = useState<MenuItem[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [items, setItems] = useState<MenuItem[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [query, setQuery] = useState('');
+  const [category, setCategory] = useState<MenuCategory | 'all'>('all');
+
+  const { count, total } = useCart();
 
   useEffect(() => {
+    let cancelled = false;
     publicJson<MenuItem[]>('/api/menu')
-      .then(setItems)
-      .catch(() => {})
-      .finally(() => setLoading(false));
+      .then((data) => !cancelled && setItems(data))
+      .catch((err) => !cancelled && setError(err instanceof Error ? err.message : 'Failed to load menu.'));
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
-  if (loading) {
-    return (
-      <main className="flex min-h-dvh items-center justify-center">
-        <p className="text-muted-foreground">Loading menu...</p>
-      </main>
-    );
-  }
+  const categories = useMemo(() => {
+    if (!items) return [];
+    const present = new Set(items.map((i) => i.category));
+    return CATEGORY_ORDER.filter((c) => present.has(c));
+  }, [items]);
+
+  const filtered = useMemo(() => {
+    if (!items) return [];
+    const q = query.trim().toLowerCase();
+    return items.filter((p) => {
+      const matchesQuery =
+        !q || p.name.toLowerCase().includes(q) || (p.description ?? '').toLowerCase().includes(q);
+      const matchesCat = category === 'all' || p.category === category;
+      return matchesQuery && matchesCat;
+    });
+  }, [items, query, category]);
 
   return (
-    <main className="min-h-dvh bg-background">
-      <header className="border-b px-6 py-4">
-        <div className="mx-auto flex max-w-5xl items-center justify-between">
-          <Link to="/" className="flex items-center gap-2 font-semibold">
-            <ChefHat className="size-5 text-primary" />
-            Edoko Foods
-          </Link>
-          <Button variant="outline" size="sm" asChild>
-            <Link to="/order">Order Now</Link>
-          </Button>
-        </div>
-      </header>
+    <>
+      {/* Header band */}
+      <section className="bg-canvas-gradient">
+        <div className="mx-auto w-full max-w-6xl px-4 py-10 sm:px-6 sm:py-12">
+          <p className="text-sm font-semibold uppercase tracking-wide text-gold">The menu</p>
+          <h1 className="mt-1 font-display text-4xl font-semibold tracking-tight sm:text-5xl">
+            Dishes for your event
+          </h1>
+          <p className="mt-2 max-w-lg text-muted-foreground">
+            Add dishes to your order, then tell us about your event at checkout. Pricing is per serving.
+          </p>
 
-      <section className="mx-auto max-w-5xl px-6 py-10">
-        <h1 className="text-3xl font-bold tracking-tight">Our Menu</h1>
-        <p className="mt-1 text-muted-foreground">
-          Browse our curated selection of dishes for your next event.
-        </p>
+          {/* Search */}
+          <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center">
+            <div className="relative flex-1">
+              <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+              <input
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder="Search dishes…"
+                className="h-12 w-full rounded-full border border-border bg-card pl-11 pr-4 text-sm shadow-soft outline-none transition focus-visible:ring-2 focus-visible:ring-ring"
+                aria-label="Search dishes"
+              />
+            </div>
+          </div>
 
-        <Tabs defaultValue="ALL" className="mt-8">
-          <TabsList className="flex-wrap">
-            {CATEGORIES.map((cat) => (
-              <TabsTrigger key={cat.value} value={cat.value}>
-                {cat.label}
-              </TabsTrigger>
+          <div className="mt-3 flex flex-wrap gap-2">
+            <FilterChip active={category === 'all'} onClick={() => setCategory('all')}>
+              All
+            </FilterChip>
+            {categories.map((c) => (
+              <FilterChip key={c} active={category === c} onClick={() => setCategory(c)}>
+                {CATEGORY_LABELS[c]}
+              </FilterChip>
             ))}
-          </TabsList>
-
-          {CATEGORIES.map((cat) => {
-            const filtered =
-              cat.value === 'ALL'
-                ? items
-                : items.filter((i) => i.category === cat.value);
-            return (
-              <TabsContent key={cat.value} value={cat.value}>
-                {filtered.length === 0 ? (
-                  <p className="py-12 text-center text-muted-foreground">
-                    No items in this category yet.
-                  </p>
-                ) : (
-                  <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                    {filtered.map((item) => (
-                      <Card key={item.id} className="overflow-hidden">
-                        {item.imageUrl && (
-                          <div className="aspect-video w-full overflow-hidden bg-muted">
-                            <img
-                              src={item.imageUrl}
-                              alt={item.name}
-                              className="size-full object-cover"
-                            />
-                          </div>
-                        )}
-                        <CardHeader className="pb-2">
-                          <div className="flex items-start justify-between gap-2">
-                            <CardTitle className="text-base">{item.name}</CardTitle>
-                            <span className="shrink-0 rounded-full bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary">
-                              {item.category}
-                            </span>
-                          </div>
-                        </CardHeader>
-                        <CardContent>
-                          <p className="text-sm text-muted-foreground line-clamp-2">
-                            {item.description}
-                          </p>
-                          <p className="mt-3 text-lg font-semibold text-primary">
-                            ₱{item.price.toLocaleString()}
-                          </p>
-                        </CardContent>
-                      </Card>
-                    ))}
-                  </div>
-                )}
-              </TabsContent>
-            );
-          })}
-        </Tabs>
-
-        <div className="mt-12 text-center">
-          <Button size="lg" asChild>
-            <Link to="/order">Place an Order</Link>
-          </Button>
+          </div>
         </div>
       </section>
-    </main>
+
+      <section className="mx-auto w-full max-w-6xl px-4 py-10 sm:px-6">
+        {error && (
+          <p className="rounded-xl bg-destructive/10 px-4 py-3 text-sm text-destructive">{error}</p>
+        )}
+
+        {!items && !error && (
+          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            {[0, 1, 2, 3, 4, 5].map((i) => (
+              <Skeleton key={i} className="h-80 w-full rounded-2xl" />
+            ))}
+          </div>
+        )}
+
+        {items && filtered.length === 0 && (
+          <div className="rounded-2xl border border-dashed border-border py-16 text-center">
+            <p className="font-display text-lg font-semibold">No dishes match your search</p>
+            <p className="mt-1 text-sm text-muted-foreground">Try a different keyword or clear the filters.</p>
+          </div>
+        )}
+
+        {items && filtered.length > 0 && (
+          <>
+            <p className="mb-4 text-sm text-muted-foreground">
+              {filtered.length} {filtered.length === 1 ? 'dish' : 'dishes'}
+            </p>
+            <div className="stagger grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+              {filtered.map((m) => (
+                <MenuCard key={m.id} item={m} />
+              ))}
+            </div>
+          </>
+        )}
+      </section>
+
+      {/* Sticky order bar */}
+      {count > 0 && (
+        <div className="fixed inset-x-0 bottom-16 z-30 px-4 sm:bottom-6">
+          <Link
+            to="/order"
+            className="mx-auto flex max-w-md items-center justify-between gap-4 rounded-full bg-sidebar px-5 py-3 text-white shadow-lift transition hover:brightness-110"
+          >
+            <span className="flex items-center gap-2.5 text-sm font-semibold">
+              <span className="grid h-7 w-7 place-items-center rounded-full bg-gold text-gold-foreground">
+                <CalendarCheck className="h-4 w-4" />
+              </span>
+              {count} in your order
+            </span>
+            <span className="flex items-center gap-2 text-sm font-semibold">
+              {formatPeso(total)}
+              <span className="rounded-full bg-white/15 px-3 py-1 text-xs">Review →</span>
+            </span>
+          </Link>
+        </div>
+      )}
+    </>
   );
 }
+
+function FilterChip({
+  active,
+  onClick,
+  children,
+}: {
+  active: boolean;
+  onClick: () => void;
+  children: ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={
+        'rounded-full border px-4 py-1.5 text-sm font-semibold transition ' +
+        (active
+          ? 'border-transparent bg-primary text-primary-foreground shadow-soft'
+          : 'border-border bg-card text-muted-foreground hover:text-foreground')
+      }
+    >
+      {children}
+    </button>
+  );
+}
+
+export default MenuPage;

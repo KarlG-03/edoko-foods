@@ -2,6 +2,17 @@ import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Resend } from 'resend';
 
+export type OrderConfirmationPayload = {
+  to: string;
+  customerName: string;
+  orderId: string;
+  eventDate: Date;
+  eventTime: string;
+  eventLocation: string;
+  guestCount: number;
+  totalAmount: number;
+};
+
 @Injectable()
 export class EmailService {
   private readonly log = new Logger(EmailService.name);
@@ -43,7 +54,7 @@ export class EmailService {
 
     if (error) {
       this.log.error(
-        `Verification email failed: ${error.message ?? String(error)}`,
+        `Verification email failed: ${EmailService.describeError(error)}`,
       );
       throw new Error('Could not send verification email');
     }
@@ -81,13 +92,17 @@ export class EmailService {
 
     if (error) {
       this.log.error(
-        `Password reset email failed: ${error.message ?? String(error)}`,
+        `Password reset email failed: ${EmailService.describeError(error)}`,
       );
       throw new Error('Could not send password reset email');
     }
   }
 
-  async sendGenericEmail(to: string, subject: string, bodyText: string): Promise<void> {
+  async sendGenericEmail(
+    to: string,
+    subject: string,
+    bodyText: string,
+  ): Promise<void> {
     const from = this.config.get<string>('EMAIL_FROM');
     if (!from || !this.resend) {
       this.log.warn('Email not configured; skipping notification email');
@@ -111,8 +126,83 @@ export class EmailService {
     });
 
     if (error) {
-      this.log.error(`Notification email failed: ${error.message ?? String(error)}`);
+      this.log.error(
+        `Notification email failed: ${EmailService.describeError(error)}`,
+      );
     }
+  }
+
+  async sendOrderConfirmationEmail(
+    order: OrderConfirmationPayload,
+  ): Promise<void> {
+    const from = this.config.get<string>('EMAIL_FROM');
+    if (!from || !this.resend) {
+      this.log.warn('Email not configured; skipping order confirmation email');
+      return;
+    }
+
+    const appName = this.getAppName();
+    const reference = order.orderId.slice(0, 8).toUpperCase();
+    const { error } = await this.resend.emails.send({
+      from,
+      to: order.to,
+      subject: `We received your catering request (#${reference})`,
+      html: EmailService.baseTemplate({
+        appName,
+        title: 'We received your catering request',
+        preview: `Request #${reference} — our team will call you to confirm.`,
+        body: EmailService.orderSummaryBody(order, reference),
+        ctaUrl: this.getWebAppBaseUrl() || '#',
+        ctaLabel: 'Browse our menu',
+        footer: `Nothing is final yet — ${appName} will call you to confirm availability and final pricing.`,
+      }),
+    });
+
+    if (error) {
+      this.log.error(
+        `Order confirmation email failed: ${EmailService.describeError(error)}`,
+      );
+    }
+  }
+
+  private static orderSummaryBody(
+    order: OrderConfirmationPayload,
+    reference: string,
+  ): string {
+    const eventDate = order.eventDate.toLocaleDateString('en-PH', {
+      dateStyle: 'long',
+      timeZone: 'UTC',
+    });
+    const rows: Array<[string, string]> = [
+      ['Reference', `#${reference}`],
+      ['Event', `${eventDate} at ${order.eventTime}`],
+      ['Venue', order.eventLocation],
+      ['Guests', String(order.guestCount)],
+      ['Estimated total', `₱${order.totalAmount.toLocaleString('en-PH')}`],
+    ];
+    const rowsHtml = rows
+      .map(
+        ([label, value]) => `
+          <tr>
+            <td style="padding:6px 16px 6px 0;color:#6b7280;font-size:14px;white-space:nowrap">${EmailService.escapeHtml(label)}</td>
+            <td style="padding:6px 0;color:#111827;font-size:14px;font-weight:600">${EmailService.escapeHtml(value)}</td>
+          </tr>`,
+      )
+      .join('');
+    return `
+      <p style="margin:0 0 16px;color:#374151;font-size:16px;line-height:1.6">
+        Hi ${EmailService.escapeHtml(order.customerName)}, thanks for choosing us for your event.
+        Here's a summary of your request:
+      </p>
+      <table role="presentation" cellpadding="0" cellspacing="0" style="margin:0 0 16px">${rowsHtml}
+      </table>
+      <p style="margin:0;color:#374151;font-size:14px;line-height:1.6">
+        This is a request — our team will review it and call you to confirm before your event.
+      </p>`;
+  }
+
+  private static describeError(error: { message?: string }): string {
+    return error.message ?? JSON.stringify(error);
   }
 
   private getAppName(): string {

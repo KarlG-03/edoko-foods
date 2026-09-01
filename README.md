@@ -1,83 +1,69 @@
-# Internal App Boilerplate
+# Edoko Foods
 
-pnpm monorepo starter for **internal company apps**: NestJS API, Vite React web, Vite React admin.
+Catering & food‑order platform for **Edoko Foods**. A customer‑facing storefront for browsing the menu and placing event‑catering orders, plus an admin console for managing the menu, orders, users, and notifications.
 
-Includes JWT auth (refresh tokens), email verification, Google sign-in (optional), admin panel, API security defaults, Prisma + Postgres, Cursor/Copilot rules, and deploy configs for **Vercel** and **Render**.
+Built as a pnpm monorepo: NestJS API, a Vite + React storefront, and a Vite + React admin console, sharing a branded design system.
 
-## Stack
+## Apps
 
-| App | Path | Port (dev) |
-|-----|------|------------|
-| API | `apps/api` | 2005 |
-| Web | `apps/web` | 5173 |
-| Admin | `apps/admin` | 5174 |
+| App | Path | Purpose | Port (dev) |
+|-----|------|---------|------------|
+| API | `apps/api` | NestJS API (menu, orders, auth, admin, notifications) | 2010 |
+| Web | `apps/web` | Public storefront — browse menu, build an order, checkout | 5190 |
+| Admin | `apps/admin` | Admin console — menu, orders, users, sessions, notifications | 5191 |
 
-Shared UI primitives: `packages/ui` (`@repo/ui`).
+Shared, branded UI primitives + brand art live in `packages/ui` (`@repo/ui`).
+
+## Design system
+
+The "Charcoal & Ember" identity is a warm, appetising catering palette — cream canvas, ember‑terracotta primary, golden accent, espresso ink — defined as theme tokens in each app's `src/index.css`. `packages/ui` ships the `Logo`, `HeroScene`, `WaveDivider`, and category‑keyed `DishArt` illustrations, plus brand utilities (`bg-brand-gradient`, `shadow-card`, `glass`, `font-display`, motion helpers).
+
+## Storefront flow
+
+1. **Browse the menu** (`/menu`) — search, filter by category, add dishes to your order.
+2. **Place your order** (`/order`) — a four‑step wizard: dishes → event details (date, time, venue, guests) → contact → review.
+3. **Confirmation** (`/order/success`) — order reference and next steps.
+
+The cart is shared across the menu, order wizard, and header badge (React context + `localStorage`).
 
 ## Quick start
 
 ```bash
 pnpm install
 pnpm db:up
-cp .env.example apps/api/.env
-cp .env.example apps/web/.env.local   # trim to VITE_* only
-cp .env.example apps/admin/.env.local
+cp apps/api/.env.example apps/api/.env       # fill in secrets + SEED_ADMIN_* vars
+cp apps/web/.env.example apps/web/.env.local
+cp apps/admin/.env.example apps/admin/.env.local
 
 pnpm db:migrate
+pnpm --filter api prisma:seed   # optional demo data + first admin
 pnpm dev
 ```
 
-- Web: http://localhost:5173  
-- Admin: http://localhost:5174  
-- API health: http://localhost:2005/api/health  
+- Storefront: http://localhost:5190
+- Admin: http://localhost:5191
+- API health: http://localhost:2010/api/health
 
 ## First admin user
 
-1. Register on the web app (`/signup`).
-2. Bootstrap superadmin (uses `ADMIN_BOOTSTRAP_SECRET` from API env):
+1. Register an account, then bootstrap superadmin (uses `ADMIN_BOOTSTRAP_SECRET` from API env):
 
 ```bash
-curl -X POST http://localhost:2005/api/admin/bootstrap \
+curl -X POST http://localhost:2010/api/admin/bootstrap \
   -H 'Content-Type: application/json' \
-  -d '{"email":"you@company.com","secret":"YOUR_ADMIN_BOOTSTRAP_SECRET"}'
+  -d '{"email":"you@edokofoods.com","secret":"YOUR_ADMIN_BOOTSTRAP_SECRET"}'
 ```
 
-3. Sign in at http://localhost:5174/login
+2. Sign in at http://localhost:5191/login
 
-## What's included
+See `docs/ADMIN-SETUP.md` for the full flow (including the env-driven seed).
 
-### API security
+## API surface
 
-- Global JWT guard with `@PublicRoute()` opt-out
-- Rate limiting (Throttler)
-- Helmet, CORS, validation pipes
-- Refresh token rotation
-- Optional `X-API-Key` for scripts
-- Generic client error messages (see `.cursor/rules/error-handling.mdc`)
+Public (storefront): `GET /api/menu`, `POST /api/orders`.
+Admin (guarded): menu CRUD, order management + status, users, sessions, notifications, stats.
 
-### Web / Admin
-
-- Sign in, sign up, forgot/reset password, email verification
-- App shell + sidebar (mobile-friendly)
-- Blank dashboard placeholder
-- Profile + account delete
-
-### Rules (Cursor + Copilot)
-
-- `.cursor/rules/` — always-on standards (Prisma, pnpm, monorepo, error handling, JWT, etc.)
-- `.github/copilot-instructions.md` + mirrored instruction files
-
-## New project from this template
-
-**Use GitHub “Use this template”** — not fork. See [docs/USING-TEMPLATE.md](docs/USING-TEMPLATE.md).
-
-After creating a repo:
-
-1. Rename `VITE_APP_NAME` / `APP_NAME` for your client
-2. Design your Prisma schema in `apps/api/prisma/schema.prisma`
-3. Add Nest modules under `apps/api/src/`
-4. Add pages under `apps/web/src/pages/`
-5. Deploy (Vercel or Render — see `docs/DEPLOY-VERCEL.md`, `render.yaml`)
+API security: global JWT guard with `@PublicRoute()` opt‑out, rate limiting, Helmet, CORS, validation pipes, refresh‑token rotation, optional `X‑API‑Key` for scripts.
 
 ## Deploy
 
@@ -88,11 +74,16 @@ After creating a repo:
 
 | Command | Description |
 |---------|-------------|
-| `pnpm dev` | API + web + admin |
+| `pnpm dev` | API + storefront + admin |
 | `pnpm build` | Build all packages |
+| `pnpm lint` | Lint all apps |
+| `pnpm typecheck` | Typecheck all apps |
+| `pnpm test` | Run all test suites |
 | `pnpm db:migrate` | Prisma migrate dev (local) |
 | `pnpm db:migrate:deploy` | Apply migrations (CI/prod) |
 
+CI (`.github/workflows/ci.yml`) runs lint, typecheck, tests, and build on every push to `main` and every PR.
+
 ## License
 
-Private / UNLICENSED — adjust per your org.
+Private / UNLICENSED.

@@ -52,7 +52,10 @@ export class AuthService {
     });
 
     try {
-      await this.email.sendVerificationEmail(user.email, emailVerificationToken);
+      await this.email.sendVerificationEmail(
+        user.email,
+        emailVerificationToken,
+      );
     } catch (e) {
       this.log.warn(
         `Verification email was not sent for ${user.email}: ${e instanceof Error ? e.message : String(e)}`,
@@ -249,7 +252,9 @@ export class AuthService {
     });
   }
 
-  async refresh(rawToken: string): Promise<{ access_token: string; refresh_token: string }> {
+  async refresh(
+    rawToken: string,
+  ): Promise<{ access_token: string; refresh_token: string }> {
     const tokenHash = createHash('sha256').update(rawToken).digest('hex');
     const stored = await this.prisma.refreshToken.findUnique({
       where: { tokenHash },

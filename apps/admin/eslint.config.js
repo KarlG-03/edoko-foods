@@ -19,4 +19,19 @@ export default defineConfig([
       globals: globals.browser,
     },
   },
+  {
+    // React-compiler advisory lints: keep visible as warnings, not build-breaking.
+    files: ['**/*.{ts,tsx}'],
+    rules: {
+      'react-hooks/set-state-in-effect': 'warn',
+      'react-hooks/purity': 'warn',
+    },
+  },
+  {
+    // Barrel re-exports and context/store modules legitimately export non-components.
+    files: ['**/index.tsx', '**/contexts/**', '**/stores/**'],
+    rules: {
+      'react-refresh/only-export-components': 'off',
+    },
+  },
 ])

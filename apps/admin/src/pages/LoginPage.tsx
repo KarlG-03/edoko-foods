@@ -1,8 +1,6 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Shield } from 'lucide-react';
-import { Button } from '@repo/ui';
-import { Input } from '@repo/ui';
+import { Button, Input, LogoMark } from '@repo/ui';
 import { useAuth } from '@/contexts/AuthContext';
 
 export function LoginPage() {
@@ -33,12 +31,12 @@ export function LoginPage() {
   }
 
   return (
-    <div className="flex h-dvh items-center justify-center bg-muted/30">
-      <div className="w-full max-w-sm space-y-6 rounded-xl border bg-card p-8 shadow-sm">
-        <div className="flex flex-col items-center gap-2">
-          <Shield className="size-8 text-primary" />
-          <h1 className="text-xl font-semibold">Admin Login</h1>
-          <p className="text-sm text-muted-foreground">Superadmin portal</p>
+    <div className="flex h-dvh items-center justify-center bg-canvas-gradient p-4">
+      <div className="w-full max-w-sm space-y-6 rounded-2xl border border-border bg-card p-8 shadow-card">
+        <div className="flex flex-col items-center gap-2 text-center">
+          <LogoMark className="size-12" />
+          <h1 className="mt-1 font-display text-2xl font-semibold tracking-tight">Edoko Foods</h1>
+          <p className="text-sm text-muted-foreground">Admin Console — superadmin sign in</p>
         </div>
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="space-y-1.5">

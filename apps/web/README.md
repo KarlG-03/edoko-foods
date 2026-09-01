@@ -1,101 +1,37 @@
-# React + TypeScript + Vite
+# Edoko Foods — Storefront
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Public customer-facing site for the Edoko Foods catering business: browse the menu, build an order, and submit a catering request for an event. Vite + React 19 + Tailwind, sharing `@repo/ui` with the admin app. Runs on port **5190** in development.
 
-## Vercel Web Analytics
+## Pages
 
-Production page views are tracked with [`@vercel/analytics`](https://vercel.com/docs/analytics) (see `VercelAnalytics` in the app shell). No env var is required on Vercel.
+| Route | Page |
+|-------|------|
+| `/` | Landing page |
+| `/menu` | Menu — search, category filter, add dishes to the order |
+| `/order` | Four-step wizard: dishes → event details → contact → review |
+| `/order/success` | Confirmation with order reference |
 
-1. Deploy the web project to Vercel (`loancompass-web`).
-2. In the [Vercel dashboard](https://vercel.com/karlg03s-projects/loancompass-web/analytics) → **Analytics** → enable **Web Analytics** for the project.
-3. Redeploy if you enabled analytics after the package was added.
+The cart lives in React context backed by `localStorage` (`src/stores/cart.tsx`). Booking rules (minimum lead days, minimum guests) are fetched from `GET /api/orders/policy` with local fallbacks (`src/lib/orderPolicy.ts`).
 
-SPA route changes are tracked via React Router (`route` + `path` on the Analytics component).
+## Development
 
-## Google Analytics 4 (GA4, optional)
+From the repo root:
 
-GA4 loads only when `VITE_GA_MEASUREMENT_ID` is set at build time (in addition to Vercel Analytics).
-
-### Setup
-
-1. Go to [Google Analytics](https://analytics.google.com/) → Admin → Create Property
-2. Set up a **Web** data stream for your domain
-3. Copy the **Measurement ID** (format: `G-XXXXXXXXXX`)
-4. Add it as an environment variable:
-   - **Local dev**: create `apps/web/.env.local` with `VITE_GA_MEASUREMENT_ID=G-XXXXXXXXXX`
-   - **Vercel (production)**: add `VITE_GA_MEASUREMENT_ID` on the `loancompass-web` project, then redeploy
-5. Rebuild/redeploy — GA4 will start collecting page views automatically
-
-> If the env var is not set or doesn't start with `G-`, the GA4 script won't load (no errors, no tracking).
-
----
-
-Currently, two official plugins are available:
-
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
-
-## React Compiler
-
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the ESLint configuration
-
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
-
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
-
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+```bash
+pnpm install
+cp apps/web/.env.example apps/web/.env.local
+pnpm dev:web
 ```
 
-You can also install [eslint-plugin-react-x](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-dom) for React-specific lint rules:
+## Environment
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
+| Variable | Purpose |
+|----------|---------|
+| `VITE_API_URL` | API origin (e.g. `http://127.0.0.1:2010` locally) |
+| `VITE_GA_MEASUREMENT_ID` | Optional — enables Google Analytics 4 (loaded from `index.html`) |
 
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-```
+Both are inlined at build time; redeploy after changing them.
+
+## Scripts
+
+`pnpm --filter web <script>`: `dev`, `build`, `preview`, `lint`, `typecheck`, `test` (Vitest).
