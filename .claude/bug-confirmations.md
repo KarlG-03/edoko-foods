@@ -141,3 +141,9 @@ if (isAuthenticated) {
 }
 ```
 (Keep `useNavigate` for the post-login `navigate('/dashboard')` in `handleSubmit`.)
+
+**Resolved 2026-09-02:** the LoginPage working-tree changes were committed with the
+catering-pivot tree commit, and the exact fix above landed in
+`fix(admin): redirect authenticated visits to /login declaratively`. Verified in the
+running app — an authenticated visit to `/login` redirects to `/dashboard` with no
+console warnings.
