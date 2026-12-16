@@ -116,6 +116,14 @@ async function parseError(res: Response): Promise<string> {
   return message;
 }
 
+/** Message to show for a failed request. `fetch` throws TypeError when offline. */
+export function errorMessage(err: unknown, fallback: string): string {
+  if (err instanceof TypeError) {
+    return 'Could not reach the server. Check your connection and try again.';
+  }
+  return err instanceof Error ? err.message : fallback;
+}
+
 export async function adminFetch<T>(
   path: string,
   init?: RequestInit,

@@ -15,7 +15,7 @@ Confirmed bugs live in `.claude/bug-confirmations.md` (not duplicated here); fea
 - [ ] **Payments/deposits**: `Payment` model, deposit percentage, balance due, receipt email. (PayMongo/GCash are the local-market options; Stripe scaffolding was removed as dead code.)
 - [ ] **Customer records**: `Customer` model keyed by email/phone instead of denormalized strings per order — enables history, repeat-customer lookup, and a CRM view in admin.
 - [ ] **Order status lookup for customers**: a public page (token-in-email link) so customers can check their booking; add cancel/reschedule request flow.
-- [ ] **Admin-created orders**: phone/walk-in bookings can't be entered today.
+- [x] **Admin-created orders** — done 2026-12-17: `POST /api/orders/manual`; only name and date are required, menu items are optional.
 - [ ] **Admin calendar view + kitchen prep sheet**: orders are a flat list; add day/week calendar and a printable prep/packing list per event date.
 - [ ] **Per-pax pricing structure**: serving sizes ("serves 8", "50 pax") live in free-text descriptions; model servings/pax on `MenuItem` and reconcile against `guestCount`.
 - [ ] **Per-day capacity / blackout dates**: policy now enforces lead time + guest minimum, but nothing caps events per day or blocks holidays.

@@ -1,107 +1,16 @@
-export type AdminUser = {
-  id: string;
-  email: string;
-  isSuperAdmin: boolean;
-  emailVerified: boolean;
-  createdAt: string;
-  activeSessionCount: number;
-};
-
-export type AdminSession = {
-  id: string;
-  userAgent: string | null;
-  createdAt: string;
-  expiresAt: string;
-};
-
-export type RecentOrder = {
-  id: string;
-  customerName: string;
-  eventDate: string;
-  eventTime: string;
-  eventLocation: string;
-  guestCount: number;
-  status: OrderStatus;
-  totalAmount: number;
-  createdAt: string;
-};
-
-export type MonthlyTrend = {
-  month: string;
-  year: number;
-  monthNum: number;
-  orders: number;
-  revenue: number;
-};
-
-export type TopMenuItem = {
-  name: string;
-  category: string;
-  orderCount: number;
-  totalRevenue: number;
-};
-
-export type UpcomingEvent = {
-  id: string;
-  customerName: string;
-  eventDate: string;
-  eventTime: string;
-  eventLocation: string;
-  guestCount: number;
-  status: OrderStatus;
-  totalAmount: number;
-};
-
-export type AnalyticsData = {
-  monthlyTrend: MonthlyTrend[];
-  topMenuItems: TopMenuItem[];
-  upcomingEvents: UpcomingEvent[];
-  allTime: {
-    totalRevenue: number;
-    avgOrderValue: number;
-    totalOrders: number;
-    totalGuests: number;
-    bestMonth: string;
-    bestMonthRevenue: number;
-  };
-};
-
-export type AdminStats = {
-  userCount: number;
-  activeSessionCount: number;
-  totalOrders: number;
-  pendingOrders: number;
-  confirmedOrders: number;
-  inProgressOrders: number;
-  completedOrders: number;
-  cancelledOrders: number;
-  upcomingOrders: number;
-  menuItemCount: number;
-  totalRevenue: number;
-  recentOrders: RecentOrder[];
-};
-
-export type MenuCategory = 'APPETIZER' | 'MAIN' | 'DESSERT' | 'BEVERAGE' | 'PACKAGE';
-
 export type MenuItem = {
   id: string;
   name: string;
-  description: string;
   price: number;
-  category: MenuCategory;
-  imageUrl?: string;
-  isAvailable: boolean;
-  createdAt: string;
-  updatedAt: string;
 };
 
 export type OrderStatus = 'PENDING' | 'CONFIRMED' | 'IN_PROGRESS' | 'COMPLETED' | 'CANCELLED';
 
 export type OrderItem = {
   id: string;
-  menuItemId: string;
   menuItem: MenuItem;
   quantity: number;
+  /** Price when booked; the menu price may have changed since. */
   unitPrice: number;
   subtotal: number;
 };
@@ -109,38 +18,31 @@ export type OrderItem = {
 export type Order = {
   id: string;
   customerName: string;
-  customerEmail: string;
-  customerPhone: string;
+  customerEmail: string | null;
+  customerPhone: string | null;
   eventDate: string;
-  eventTime: string;
-  eventLocation: string;
-  guestCount: number;
-  specialRequests?: string;
+  eventTime: string | null;
+  eventLocation: string | null;
+  guestCount: number | null;
+  /** What the customer typed on the storefront. */
+  specialRequests: string | null;
+  /** What the admin wrote. */
+  notes: string | null;
   status: OrderStatus;
+  /** 0 means no price has been agreed yet. */
   totalAmount: number;
   items: OrderItem[];
-  createdAt: string;
-  updatedAt: string;
 };
 
-export type Notification = {
-  id: string;
-  orderId?: string;
-  order?: Order;
-  type: 'IN_APP' | 'EMAIL';
-  title: string;
-  message: string;
-  scheduledAt: string;
-  sentAt?: string;
-  isRead: boolean;
-  createdAt: string;
-};
-
-export type NotificationSetting = {
-  id: string;
-  userId: string;
-  notifyOnNewOrder: boolean;
-  enableInApp: boolean;
-  enableEmail: boolean;
-  reminderHoursBefore: number;
+/** What the admin fills in, for both new and edited orders. */
+export type OrderInput = {
+  customerName: string;
+  eventDate: string;
+  customerPhone?: string;
+  eventTime?: string;
+  eventLocation?: string;
+  guestCount?: number;
+  notes?: string;
+  totalAmount?: number;
+  items?: { menuItemId: string; quantity: number }[];
 };

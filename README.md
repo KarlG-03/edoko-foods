@@ -1,6 +1,6 @@
 # Edoko Foods
 
-Catering & food‑order platform for **Edoko Foods**. A customer‑facing storefront for browsing the menu and placing event‑catering orders, plus an admin console for managing the menu, orders, users, and notifications.
+Catering & food‑order platform for **Edoko Foods**. A customer‑facing storefront for browsing the menu and placing event‑catering orders, plus an admin console for recording and managing orders.
 
 Built as a pnpm monorepo: NestJS API, a Vite + React storefront, and a Vite + React admin console, sharing a branded design system.
 
@@ -10,7 +10,7 @@ Built as a pnpm monorepo: NestJS API, a Vite + React storefront, and a Vite + Re
 |-----|------|---------|------------|
 | API | `apps/api` | NestJS API (menu, orders, auth, admin, notifications) | 2010 |
 | Web | `apps/web` | Public storefront — browse menu, build an order, checkout | 5190 |
-| Admin | `apps/admin` | Admin console — menu, orders, users, sessions, notifications | 5191 |
+| Admin | `apps/admin` | Admin console — list orders, add orders by hand, write notes | 5191 |
 
 Shared, branded UI primitives + brand art live in `packages/ui` (`@repo/ui`).
 
@@ -61,7 +61,7 @@ See `docs/ADMIN-SETUP.md` for the full flow (including the env-driven seed).
 ## API surface
 
 Public (storefront): `GET /api/menu`, `POST /api/orders`.
-Admin (guarded): menu CRUD, order management + status, users, sessions, notifications, stats.
+Admin (guarded): menu CRUD, order management + status, manual orders (`POST /api/orders/manual`), order editing (`PUT /api/orders/:id`), order notes, users, sessions, notifications, stats.
 
 API security: global JWT guard with `@PublicRoute()` opt‑out, rate limiting, Helmet, CORS, validation pipes, refresh‑token rotation, optional `X‑API‑Key` for scripts.
 

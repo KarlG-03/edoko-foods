@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
 import { Button, Input, LogoMark } from '@repo/ui';
 import { useAuth } from '@/contexts/AuthContext';
+import { errorMessage } from '@/lib/api';
 
 export function LoginPage() {
   const { login, isAuthenticated } = useAuth();
@@ -12,7 +13,7 @@ export function LoginPage() {
   const [loading, setLoading] = useState(false);
 
   if (isAuthenticated) {
-    return <Navigate to="/dashboard" replace />;
+    return <Navigate to="/orders" replace />;
   }
 
   async function handleSubmit(e: React.FormEvent) {
@@ -21,9 +22,9 @@ export function LoginPage() {
     setLoading(true);
     try {
       await login(email, password);
-      navigate('/dashboard', { replace: true });
+      navigate('/orders', { replace: true });
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Login failed');
+      setError(errorMessage(err, 'Login failed'));
     } finally {
       setLoading(false);
     }
@@ -35,7 +36,7 @@ export function LoginPage() {
         <div className="flex flex-col items-center gap-2 text-center">
           <LogoMark className="size-12" />
           <h1 className="mt-1 font-display text-2xl font-semibold tracking-tight">Edoko Foods</h1>
-          <p className="text-sm text-muted-foreground">Admin Console — superadmin sign in</p>
+          <p className="text-sm text-muted-foreground">Sign in to manage your orders</p>
         </div>
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="space-y-1.5">
