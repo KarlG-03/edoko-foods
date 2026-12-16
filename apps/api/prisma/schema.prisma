@@ -77,13 +77,15 @@ model MenuItem {
 model Order {
   id              String      @id @default(uuid())
   customerName    String
-  customerEmail   String
-  customerPhone   String
+  customerEmail   String?
+  customerPhone   String?
   eventDate       DateTime
-  eventTime       String
-  eventLocation   String
-  guestCount      Int
+  eventTime       String?
+  eventLocation   String?
+  guestCount      Int?
   specialRequests String?
+  /// Written by the admin; specialRequests is what the customer typed.
+  notes           String?
   status          OrderStatus @default(PENDING)
   totalAmount     Float
   createdAt       DateTime    @default(now())

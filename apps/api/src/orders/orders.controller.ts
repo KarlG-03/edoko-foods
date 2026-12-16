@@ -5,6 +5,7 @@ import {
   Param,
   Patch,
   Post,
+  Put,
   Query,
   UseGuards,
 } from '@nestjs/common';
@@ -13,6 +14,8 @@ import { OrderStatus } from '@prisma/client';
 import { OrdersService } from './orders.service';
 import { OrderPolicyService } from './order-policy.service';
 import { CreateOrderDto } from './dto/create-order.dto';
+import { OrderDetailsDto } from './dto/order-details.dto';
+import { UpdateOrderNotesDto } from './dto/update-order-notes.dto';
 import { UpdateOrderStatusDto } from './dto/update-order-status.dto';
 import { PublicRoute } from '../common/decorators/public-route.decorator';
 import { AdminGuard } from '../admin/admin.guard';
@@ -32,6 +35,12 @@ export class OrdersController {
   @Throttle(ORDER_SUBMIT_THROTTLE)
   create(@Body() dto: CreateOrderDto) {
     return this.ordersService.create(dto);
+  }
+
+  @Post('manual')
+  @UseGuards(AdminGuard)
+  createManual(@Body() dto: OrderDetailsDto) {
+    return this.ordersService.createManual(dto);
   }
 
   @Get('policy')
@@ -55,9 +64,21 @@ export class OrdersController {
     return this.ordersService.findById(id);
   }
 
+  @Put(':id')
+  @UseGuards(AdminGuard)
+  updateDetails(@Param('id') id: string, @Body() dto: OrderDetailsDto) {
+    return this.ordersService.updateDetails(id, dto);
+  }
+
   @Patch(':id/status')
   @UseGuards(AdminGuard)
   updateStatus(@Param('id') id: string, @Body() dto: UpdateOrderStatusDto) {
     return this.ordersService.updateStatus(id, dto.status);
+  }
+
+  @Patch(':id/notes')
+  @UseGuards(AdminGuard)
+  updateNotes(@Param('id') id: string, @Body() dto: UpdateOrderNotesDto) {
+    return this.ordersService.updateNotes(id, dto.notes);
   }
 }

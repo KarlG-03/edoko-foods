@@ -141,12 +141,15 @@ export class NotificationsService {
         (order.eventDate.getTime() - now.getTime()) / (60 * 60 * 1000),
       );
 
+      const venue = order.eventLocation ?? 'a venue to be confirmed';
+      const time = order.eventTime ?? 'time to be confirmed';
+
       await this.prisma.notification.create({
         data: {
           orderId: order.id,
           type: NotificationType.IN_APP,
           title: 'Upcoming Catering Event',
-          message: `Catering for ${order.customerName} at ${order.eventLocation} is in ~${hoursUntil}h.`,
+          message: `Catering for ${order.customerName} at ${venue} is in ~${hoursUntil}h.`,
           scheduledAt: now,
           sentAt: now,
         },
@@ -155,7 +158,7 @@ export class NotificationsService {
       await this.sendEmails(
         reminderRecipients,
         'Upcoming Catering Reminder',
-        `Reminder: Catering for ${order.customerName} at ${order.eventLocation} is in approximately ${hoursUntil} hours (${order.eventTime}).`,
+        `Reminder: Catering for ${order.customerName} at ${venue} is in approximately ${hoursUntil} hours (${time}).`,
       );
     }
 

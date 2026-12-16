@@ -297,7 +297,10 @@ export class AdminService {
     const totalRevenue = completedOrders.reduce((s, o) => s + o.totalAmount, 0);
     const avgOrderValue =
       completedOrders.length > 0 ? totalRevenue / completedOrders.length : 0;
-    const totalGuests = completedOrders.reduce((s, o) => s + o.guestCount, 0);
+    const totalGuests = completedOrders.reduce(
+      (s, o) => s + (o.guestCount ?? 0),
+      0,
+    );
 
     // Best month by revenue
     const allMonthlyRevMap = new Map<string, number>();
