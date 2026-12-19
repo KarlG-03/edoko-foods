@@ -8,9 +8,12 @@ fi
 
 if [ -z "${DATABASE_URL:-}" ]; then
   echo "ERROR: DATABASE_URL is not set for this Vercel build."
-  echo "Link loancompass-db (Production) or loancompass-db-dev (Preview/Development) on loancompass-api."
+  echo "Link a Neon Storage resource to this project for the target environment (Vercel → Storage)."
   exit 1
 fi
 
-pnpm --filter api exec prisma migrate deploy
+# Migrations take advisory locks, which Neon's pooled (PgBouncer) endpoint does
+# not support; use the direct connection for them when Neon provides one.
+MIGRATE_URL="${DATABASE_URL_UNPOOLED:-${POSTGRES_URL_NON_POOLING:-$DATABASE_URL}}"
+DATABASE_URL="$MIGRATE_URL" pnpm --filter api exec prisma migrate deploy
 pnpm --filter api build
