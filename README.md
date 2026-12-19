@@ -10,7 +10,7 @@ Built as a pnpm monorepo: NestJS API, a Vite + React storefront, and a Vite + Re
 |-----|------|---------|------------|
 | API | `apps/api` | NestJS API (menu, orders, auth, admin, notifications) | 2010 |
 | Web | `apps/web` | Public storefront — browse menu, build an order, checkout | 5190 |
-| Admin | `apps/admin` | Admin console — list orders, add orders by hand, write notes | 5191 |
+| Admin | `apps/admin` | Admin console — dashboard of the week ahead, list orders, add orders by hand, write notes | 5191 |
 
 Shared, branded UI primitives + brand art live in `packages/ui` (`@repo/ui`).
 
@@ -31,12 +31,12 @@ The cart is shared across the menu, order wizard, and header badge (React contex
 ```bash
 pnpm install
 pnpm db:up
-cp apps/api/.env.example apps/api/.env       # fill in secrets + SEED_ADMIN_* vars
+cp apps/api/.env.example apps/api/.env       # fill in secrets + ADMIN_EMAILS
 cp apps/web/.env.example apps/web/.env.local
 cp apps/admin/.env.example apps/admin/.env.local
 
 pnpm db:migrate
-pnpm --filter api prisma:seed   # optional demo data + first admin
+pnpm --filter api prisma:seed   # optional demo data
 pnpm dev
 ```
 
@@ -44,19 +44,11 @@ pnpm dev
 - Admin: http://localhost:5191
 - API health: http://localhost:2010/api/health
 
-## First admin user
+## Admin sign-in
 
-1. Register an account, then bootstrap superadmin (uses `ADMIN_BOOTSTRAP_SECRET` from API env):
+Admins sign in with an emailed one-time link; there are no passwords. Only addresses in `ADMIN_EMAILS` (API env) can sign in, and the first sign-in creates the account. Locally, without a Resend key, the API prints the link to its console.
 
-```bash
-curl -X POST http://localhost:2010/api/admin/bootstrap \
-  -H 'Content-Type: application/json' \
-  -d '{"email":"you@edokofoods.com","secret":"YOUR_ADMIN_BOOTSTRAP_SECRET"}'
-```
-
-2. Sign in at http://localhost:5191/login
-
-See `docs/ADMIN-SETUP.md` for the full flow (including the env-driven seed).
+See `docs/ADMIN-SETUP.md`.
 
 ## API surface
 

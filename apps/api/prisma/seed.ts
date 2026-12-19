@@ -1,11 +1,6 @@
 import { PrismaClient } from '@prisma/client';
-import * as bcrypt from 'bcrypt';
 
 const prisma = new PrismaClient();
-
-const ADMIN_EMAIL = process.env.SEED_ADMIN_EMAIL;
-const ADMIN_PASSWORD = process.env.SEED_ADMIN_PASSWORD;
-const BCRYPT_ROUNDS = 12;
 
 // ─── Menu items ──────────────────────────────────────────────────────────────
 const MENU_ITEMS = [
@@ -165,22 +160,11 @@ const ORDER_SEEDS: OrderSeed[] = [
 
 // ─── Main ─────────────────────────────────────────────────────────────────────
 async function main() {
-  if (!ADMIN_EMAIL || !ADMIN_PASSWORD) {
-    throw new Error(
-      'SEED_ADMIN_EMAIL and SEED_ADMIN_PASSWORD must be set in apps/api/.env (see .env.example)',
-    );
+  if (process.env.NODE_ENV === 'production') {
+    throw new Error('Refusing to seed in production: the seed deletes every order and menu item');
   }
 
-  // 1. Admin user
-  const passwordHash = await bcrypt.hash(ADMIN_PASSWORD, BCRYPT_ROUNDS);
-  const admin = await prisma.user.upsert({
-    where: { email: ADMIN_EMAIL },
-    update: { passwordHash, isSuperAdmin: true, emailVerifiedAt: new Date() },
-    create: { email: ADMIN_EMAIL, passwordHash, isSuperAdmin: true, emailVerifiedAt: new Date() },
-  });
-  console.log(`✓ Admin:      ${admin.email}`);
-
-  // 2. Menu items — wipe and recreate for clean state
+  // 1. Menu items — wipe and recreate for clean state
   await prisma.order.deleteMany({});   // cascades to order_items
   await prisma.menuItem.deleteMany({});
   const menuMap = new Map<string, string>();
@@ -190,7 +174,7 @@ async function main() {
   }
   console.log(`✓ Menu items: ${menuMap.size} created`);
 
-  // 3. Orders — use fixed event dates so re-runs produce identical data
+  // 2. Orders — use fixed event dates so re-runs produce identical data
   let orderCount = 0;
   for (const seed of ORDER_SEEDS) {
     const lineItems = seed.itemNames

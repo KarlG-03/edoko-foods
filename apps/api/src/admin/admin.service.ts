@@ -1,11 +1,8 @@
 import {
   BadRequestException,
-  ConflictException,
   Injectable,
   NotFoundException,
-  UnauthorizedException,
 } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
 import { PrismaService } from '../database/prisma.service';
 import { AuthService } from '../auth/auth.service';
 import { startOfUtcDay } from '../common/date.util';
@@ -30,33 +27,8 @@ export type AdminSession = {
 export class AdminService {
   constructor(
     private readonly prisma: PrismaService,
-    private readonly config: ConfigService,
     private readonly authService: AuthService,
   ) {}
-
-  async bootstrap(email: string, secret: string): Promise<{ message: string }> {
-    const expectedSecret = this.config.get<string>('ADMIN_BOOTSTRAP_SECRET');
-    if (!expectedSecret || secret !== expectedSecret) {
-      throw new UnauthorizedException('Invalid bootstrap secret');
-    }
-
-    const user = await this.prisma.user.findUnique({
-      where: { email: email.toLowerCase() },
-    });
-    if (!user) {
-      throw new NotFoundException('User not found');
-    }
-    if (user.isSuperAdmin) {
-      throw new ConflictException('User is already a superadmin');
-    }
-
-    await this.prisma.user.update({
-      where: { id: user.id },
-      data: { isSuperAdmin: true },
-    });
-
-    return { message: `${email} is now a superadmin` };
-  }
 
   async getStats() {
     const now = new Date();

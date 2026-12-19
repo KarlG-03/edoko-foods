@@ -1,44 +1,36 @@
-import { useState, type ReactNode } from 'react';
+import { useState } from 'react';
 import { Pencil } from 'lucide-react';
 import { Button } from '@repo/ui';
+import { DetailRow } from '@/components/DetailRow';
 import { formatEventDate, formatPeso, formatPrice, formatTime } from '@/lib/orders';
 import type { Order, OrderStatus } from '@/lib/types';
 import { NotesEditor } from './NotesEditor';
 import { OrderSheet } from './OrderSheet';
 import { StatusPicker } from './StatusPicker';
 
-function Detail({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <div className="flex justify-between gap-4 py-2">
-      <dt className="shrink-0 text-muted-foreground">{label}</dt>
-      <dd className="min-w-0 text-right font-medium break-words">{children || 'Not set'}</dd>
-    </div>
-  );
-}
-
 function EventDetails({ order }: { order: Order }) {
   return (
     <dl className="divide-y divide-border text-sm">
-      <Detail label="Time">{order.eventTime && formatTime(order.eventTime)}</Detail>
-      <Detail label="Venue">{order.eventLocation}</Detail>
-      <Detail label="Guests">{order.guestCount}</Detail>
-      <Detail label="Phone">
+      <DetailRow label="Time">{order.eventTime && formatTime(order.eventTime)}</DetailRow>
+      <DetailRow label="Venue">{order.eventLocation}</DetailRow>
+      <DetailRow label="Guests">{order.guestCount}</DetailRow>
+      <DetailRow label="Phone">
         {order.customerPhone && (
           <a className="text-primary underline" href={`tel:${order.customerPhone}`}>
             {order.customerPhone}
           </a>
         )}
-      </Detail>
-      {order.customerEmail && <Detail label="Email">{order.customerEmail}</Detail>}
+      </DetailRow>
+      {order.customerEmail && <DetailRow label="Email">{order.customerEmail}</DetailRow>}
       {order.specialRequests && (
-        <Detail label="Customer request">{order.specialRequests}</Detail>
+        <DetailRow label="Customer request">{order.specialRequests}</DetailRow>
       )}
       {order.items.map((item) => (
-        <Detail key={item.id} label={`${item.menuItem.name} × ${item.quantity}`}>
+        <DetailRow key={item.id} label={`${item.menuItem.name} × ${item.quantity}`}>
           {formatPeso(item.subtotal)}
-        </Detail>
+        </DetailRow>
       ))}
-      <Detail label="Total price">{formatPrice(order.totalAmount)}</Detail>
+      <DetailRow label="Total price">{formatPrice(order.totalAmount)}</DetailRow>
     </dl>
   );
 }

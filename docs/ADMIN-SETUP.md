@@ -1,63 +1,42 @@
 # Admin Setup
 
-## Seeded Admin Account
+There are no passwords. An admin enters their email on the sign-in page and gets a link that works once, for 15 minutes.
 
-The database seed creates the first superadmin from environment variables — no credentials are stored in the repo. Set them in `apps/api/.env` first:
+## Who can sign in
 
-```env
-SEED_ADMIN_EMAIL=you@example.com
-SEED_ADMIN_PASSWORD=a-strong-password
-```
-
-Run the seed (safe to re-run — uses upsert):
-
-```bash
-pnpm --filter api prisma:seed
-```
-
-Then open `http://localhost:5191` and sign in with those credentials.
-
----
-
-## Manual Bootstrap (alternative / production)
-
-Use this if you need to promote a different account on a server where you can't run the seed directly.
-
-### Prerequisites
-
-- API running on `http://localhost:2010`
-- `ADMIN_BOOTSTRAP_SECRET` set in `apps/api/.env` — use a long random value and never commit it:
+Only the addresses in `ADMIN_EMAILS` on the API:
 
 ```env
-ADMIN_BOOTSTRAP_SECRET=<generate with: openssl rand -hex 32>
+ADMIN_EMAILS=you@example.com,partner@example.com
+ADMIN_APP_URL=http://localhost:5191
 ```
 
-### Step 1 — Register an account
+- The first sign-in creates the account as a superadmin; there is nothing to seed or bootstrap.
+- An address that isn't listed sees the same "Check your email" screen, but no email is sent.
+- Removing an address and restarting the API ends its sessions.
+- An empty `ADMIN_EMAILS` lets nobody in.
 
-```bash
-curl -X POST http://localhost:2010/api/auth/register \
-  -H "Content-Type: application/json" \
-  -d '{"email":"you@example.com","password":"YourPassword1!"}'
-```
+`ADMIN_APP_URL` is the admin console's origin, used to build the link in the email.
 
-### Step 2 — Promote to superadmin
+## Local development
 
-```bash
-curl -X POST http://localhost:2010/api/admin/bootstrap \
-  -H "Content-Type: application/json" \
-  -d '{"email":"you@example.com","secret":"<your ADMIN_BOOTSTRAP_SECRET>"}'
-```
+Leave `RESEND_API_KEY` empty and set `NODE_ENV=development` in `apps/api/.env`. The API then prints the sign-in link to its console instead of emailing it.
 
-Expected response:
-```json
-{ "message": "you@example.com is now a superadmin" }
-```
+1. Open `http://localhost:5191` and enter an address from `ADMIN_EMAILS`.
+2. Copy the link from the API console and open it.
 
-### Step 3 — Log in to the admin panel
+## Production
 
-Open `http://localhost:5191` and sign in.
+Set these on the API:
 
----
+| Variable | Value |
+|----------|-------|
+| `ADMIN_EMAILS` | Comma-separated admin addresses |
+| `ADMIN_APP_URL` | Admin console origin, e.g. `https://admin.edoko-foods.app` |
+| `RESEND_API_KEY` | Resend API key |
+| `EMAIL_FROM` | Sender on a domain verified in Resend |
+
+Without a working Resend setup nobody can sign in. Resend's shared `onboarding@resend.dev` sender only delivers to the Resend account owner's own address.
 
 ## URLs (local)
 
@@ -66,11 +45,3 @@ Open `http://localhost:5191` and sign in.
 | Web (customer) | http://localhost:5190   |
 | Admin panel | http://localhost:5191      |
 | API         | http://localhost:2010      |
-
----
-
-## Production
-
-Replace `http://localhost:2010` with your deployed API URL, and set `ADMIN_BOOTSTRAP_SECRET` in the Render dashboard environment variables.
-
-> The bootstrap endpoint can be called multiple times to promote additional accounts. It does nothing if the account is already a superadmin.

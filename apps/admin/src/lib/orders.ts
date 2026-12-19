@@ -21,8 +21,13 @@ export function todayIso(now: Date = new Date()): string {
 }
 
 /** Event dates are stored as UTC midnight, so the calendar day is the prefix. */
-function eventDay(order: Pick<Order, 'eventDate'>): string {
+export function eventDay(order: Pick<Order, 'eventDate'>): string {
   return order.eventDate.slice(0, 10);
+}
+
+/** The calendar day `days` after a YYYY-MM-DD day, counted in UTC so DST never shifts it. */
+export function addDays(day: string, days: number): string {
+  return new Date(Date.parse(day) + days * DAY_MS).toISOString().slice(0, 10);
 }
 
 export function groupOf(

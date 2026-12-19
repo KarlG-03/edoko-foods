@@ -59,6 +59,18 @@ model RefreshToken {
   @@map("refresh_tokens")
 }
 
+/// A one-time emailed sign-in link. The row is deleted when the link is used.
+model SignInToken {
+  id        String   @id @default(uuid())
+  email     String
+  tokenHash String   @unique
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  @@index([expiresAt])
+  @@map("sign_in_tokens")
+}
+
 model MenuItem {
   id          String       @id @default(uuid())
   name        String

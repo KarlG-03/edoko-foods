@@ -1,10 +1,12 @@
 import { useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { Plus } from 'lucide-react';
 import { Button, Skeleton } from '@repo/ui';
 import { OrderCard } from '@/components/orders/OrderCard';
 import { OrderDetails } from '@/components/orders/OrderDetails';
 import { OrderForm } from '@/components/orders/OrderForm';
 import { OrderFilterTabs } from '@/components/orders/OrderFilterTabs';
+import { LoadError } from '@/components/orders/LoadError';
 import { useOrders } from '@/hooks/useOrders';
 import { filterOrders, groupOf, type OrderFilter } from '@/lib/orders';
 import type { Order, OrderInput } from '@/lib/types';
@@ -50,21 +52,19 @@ function LoadingList() {
   );
 }
 
-function LoadError({ onRetry }: { onRetry: () => void }) {
-  return (
-    <div className="space-y-4 rounded-xl border border-border bg-card px-4 py-10 text-center" role="alert">
-      <p>Your orders could not be loaded. Check your connection and try again.</p>
-      <Button variant="outline" className="h-11 px-4" onClick={onRetry}>
-        Try again
-      </Button>
-    </div>
-  );
+/** The open order lives in `?order=<id>` so other pages can link straight to it. */
+function useOpenOrderParam() {
+  const [params, setParams] = useSearchParams();
+  const openId = params.get('order');
+  // Replace rather than push, so Back returns to the page the admin came from.
+  const setOpenId = (id: string | null) => setParams(id ? { order: id } : {}, { replace: true });
+  return { openId, setOpenId };
 }
 
 export function OrdersPage() {
   const { orders, loadState, retry, createOrder, saveDetails, saveNotes, saveStatus } = useOrders();
   const [filter, setFilter] = useState<OrderFilter>('upcoming');
-  const [openId, setOpenId] = useState<string | null>(null);
+  const { openId, setOpenId } = useOpenOrderParam();
   const [creating, setCreating] = useState(false);
   const [editing, setEditing] = useState<Order | null>(null);
 

@@ -30,7 +30,6 @@
   "pnpm": {
     "onlyBuiltDependencies": [
       "@nestjs/core",
-      "bcrypt",
       "@prisma/client",
       "@prisma/engines",
       "prisma"

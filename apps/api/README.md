@@ -6,12 +6,12 @@ NestJS 11 + Prisma 6 + PostgreSQL backend for the Edoko Foods catering platform.
 
 | Module | Responsibility |
 |--------|----------------|
-| `auth` | Register/login, Google sign-in, email verification, password reset, refresh-token rotation |
-| `admin` | Superadmin bootstrap, stats, analytics, user/session management |
+| `auth` | Admin sign-in by emailed one-time link (`ADMIN_EMAILS` only), refresh-token rotation |
+| `admin` | Stats, analytics, user/session management |
 | `menu` | Public menu read + admin CRUD |
 | `orders` | Public catering order submission (policy-validated, throttled), admin order management, `GET /orders/policy` |
 | `notifications` | In-app + email notifications, hourly upcoming-event reminder cron |
-| `email` | Resend-backed transactional email (degrades to log-only when unconfigured) |
+| `email` | Resend-backed transactional email (order emails degrade to log-only when unconfigured; sign-in needs it outside development) |
 | `health` | `GET /api/health` |
 
 Security: global `JwtAuthGuard` with `@PublicRoute()` opt-out, `AdminGuard` on admin routes, global throttling (stricter per-route limits on auth and order submission), Helmet, CORS allow-list, validation pipes (`whitelist` + `forbidNonWhitelisted`).
@@ -23,9 +23,9 @@ From the repo root:
 ```bash
 pnpm install
 pnpm db:up                                  # Postgres via docker compose
-cp apps/api/.env.example apps/api/.env      # fill in secrets + SEED_ADMIN_* vars
+cp apps/api/.env.example apps/api/.env      # fill in secrets + ADMIN_EMAILS
 pnpm db:migrate
-pnpm --filter api prisma:seed               # optional demo data + first admin
+pnpm --filter api prisma:seed               # optional demo data
 pnpm dev:api
 ```
 

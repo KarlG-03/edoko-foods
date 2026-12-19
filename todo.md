@@ -5,7 +5,7 @@ Confirmed bugs live in `.claude/bug-confirmations.md` (not duplicated here); fea
 
 ## P0 — Do before launch
 
-- [ ] **Rotate leaked credentials.** `Admin123!`, the personal admin email, and `ADMIN_BOOTSTRAP_SECRET=edoko-admin-2026` are still in git history even though the files are scrubbed. Change the password, pick a new bootstrap secret, and set `SEED_ADMIN_EMAIL` / `SEED_ADMIN_PASSWORD` in `apps/api/.env`.
+- [x] **Rotate leaked credentials** — obsolete 2026-12-17: password sign-in and the bootstrap endpoint were removed, so the leaked password and `ADMIN_BOOTSTRAP_SECRET` no longer open anything. Delete the old variable from the hosting dashboards.
 - [ ] **Replace placeholder contact info** in `apps/web/src/config.ts` — phone is `+63 900 000 0000`, email `hello@edokofoods.com`, and the Facebook/Instagram links point at bare `facebook.com` / `instagram.com`. Also replace the hot-linked Unsplash `HERO_IMAGE_URL` with an owned asset.
 - [x] **Commit the working tree** — done 2026-09-02 (`chore: commit catering-pivot working tree`), including the Prisma migrations fresh environments need.
 

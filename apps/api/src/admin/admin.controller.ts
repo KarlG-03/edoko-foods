@@ -1,5 +1,4 @@
 import {
-  Body,
   Controller,
   Delete,
   Get,
@@ -7,25 +6,12 @@ import {
   HttpStatus,
   Param,
   Patch,
-  Post,
   Req,
   UseGuards,
 } from '@nestjs/common';
-import { IsEmail, IsNotEmpty, IsString, MaxLength } from 'class-validator';
 import type { Request } from 'express';
-import { PublicRoute } from '../common/decorators/public-route.decorator';
 import { AdminGuard } from './admin.guard';
 import { AdminService } from './admin.service';
-
-class BootstrapDto {
-  @IsEmail()
-  email!: string;
-
-  @IsString()
-  @IsNotEmpty()
-  @MaxLength(200)
-  secret!: string;
-}
 
 type JwtRequestUser = { userId: string };
 
@@ -33,12 +19,6 @@ type JwtRequestUser = { userId: string };
 @UseGuards(AdminGuard)
 export class AdminController {
   constructor(private readonly admin: AdminService) {}
-
-  @PublicRoute()
-  @Post('bootstrap')
-  bootstrap(@Body() dto: BootstrapDto) {
-    return this.admin.bootstrap(dto.email, dto.secret);
-  }
 
   @Get('stats')
   getStats() {

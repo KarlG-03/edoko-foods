@@ -2,6 +2,8 @@ import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Resend } from 'resend';
 
+const SEND_TIMEOUT_MS = 10_000;
+
 export type OrderConfirmationPayload = {
   to: string;
   customerName: string;
@@ -23,79 +25,42 @@ export class EmailService {
     this.resend = key ? new Resend(key) : null;
   }
 
-  async sendVerificationEmail(to: string, token: string): Promise<void> {
-    const from = this.config.get<string>('EMAIL_FROM');
-    const webAppUrl = this.getWebAppBaseUrl();
-    if (!from || !webAppUrl || !this.resend) {
-      this.log.warn('Email not configured; skipping verification email');
-      return;
-    }
-
-    const appName = this.getAppName();
-    const link = `${webAppUrl}/verify-email?token=${encodeURIComponent(token)}`;
-
-    const { error } = await this.resend.emails.send({
-      from,
-      to,
-      subject: `Verify your ${appName} email`,
-      html: EmailService.baseTemplate({
-        appName,
-        title: 'Verify your email',
-        preview: `Confirm your ${appName} account.`,
-        body: `
-          <p style="margin:0 0 16px;color:#374151;font-size:16px;line-height:1.6">
-            Thanks for signing up. Tap the button below to confirm your email address.
-          </p>`,
-        ctaUrl: link,
-        ctaLabel: 'Verify email address',
-        footer: `If you did not create a ${appName} account, you can safely ignore this email.`,
-      }),
-    });
-
-    if (error) {
-      this.log.error(
-        `Verification email failed: ${EmailService.describeError(error)}`,
-      );
-      throw new Error('Could not send verification email');
-    }
+  get isConfigured(): boolean {
+    return !!this.resend && !!this.config.get<string>('EMAIL_FROM');
   }
 
-  async sendPasswordResetEmail(to: string, token: string): Promise<void> {
+  /** Throws when the email can't be sent: without it there is no way in. */
+  async sendSignInLink(
+    to: string,
+    link: string,
+    validMinutes: number,
+  ): Promise<void> {
     const from = this.config.get<string>('EMAIL_FROM');
-    const webAppUrl = this.getWebAppBaseUrl();
-    if (!from || !webAppUrl || !this.resend) {
-      this.log.warn('Email not configured; skipping password reset email');
-      return;
+    if (!from || !this.resend) {
+      throw new Error('Email is not configured');
     }
 
     const appName = this.getAppName();
-    const link = `${webAppUrl}/reset-password?token=${encodeURIComponent(token)}`;
-
-    const { error } = await this.resend.emails.send({
-      from,
-      to,
-      subject: `Reset your ${appName} password`,
-      html: EmailService.baseTemplate({
-        appName,
-        title: 'Reset your password',
-        preview: `Use this link to reset your ${appName} password.`,
-        body: `
-          <p style="margin:0 0 16px;color:#374151;font-size:16px;line-height:1.6">
-            We received a request to reset the password for your account.
-            This link expires in one hour.
-          </p>`,
-        ctaUrl: link,
-        ctaLabel: 'Reset password',
-        footer: `If you did not request a password reset, you can safely ignore this email.`,
+    const expiry = `It works once, for the next ${validMinutes} minutes.`;
+    const ignore = `If you didn’t ask to sign in to ${appName}, you can ignore this email.`;
+    const { error } = await EmailService.withTimeout(
+      this.resend.emails.send({
+        from,
+        to,
+        subject: `Your ${appName} sign-in link`,
+        text: `Sign in to ${appName}:\n${link}\n\n${expiry}\n${ignore}\n`,
+        html: EmailService.baseTemplate({
+          appName,
+          title: 'Your sign-in link',
+          preview: `Your link works for the next ${validMinutes} minutes.`,
+          body: EmailService.signInBody(appName, expiry),
+          ctaUrl: link,
+          ctaLabel: `Sign in to ${appName}`,
+          footer: ignore,
+        }),
       }),
-    });
-
-    if (error) {
-      this.log.error(
-        `Password reset email failed: ${EmailService.describeError(error)}`,
-      );
-      throw new Error('Could not send password reset email');
-    }
+    );
+    if (error) throw new Error(EmailService.describeError(error));
   }
 
   async sendGenericEmail(
@@ -162,6 +127,28 @@ export class EmailService {
       this.log.error(
         `Order confirmation email failed: ${EmailService.describeError(error)}`,
       );
+    }
+  }
+
+  private static signInBody(appName: string, expiry: string): string {
+    return `
+      <p style="margin:0;color:#374151;font-size:16px;line-height:1.6">
+        Here’s your link to sign in to ${EmailService.escapeHtml(appName)}. ${expiry}
+      </p>`;
+  }
+
+  private static async withTimeout<T>(request: Promise<T>): Promise<T> {
+    let timer: NodeJS.Timeout | undefined;
+    const timeout = new Promise<never>((_, reject) => {
+      timer = setTimeout(
+        () => reject(new Error('Email provider timed out')),
+        SEND_TIMEOUT_MS,
+      );
+    });
+    try {
+      return await Promise.race([request, timeout]);
+    } finally {
+      clearTimeout(timer);
     }
   }
 

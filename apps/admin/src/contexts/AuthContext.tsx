@@ -16,24 +16,21 @@ import {
   setRefreshToken,
 } from '@/lib/auth-token';
 import { adminFetch, requireApiBaseUrl } from '@/lib/api';
+import { redeemSignInLink } from '@/lib/sign-in';
 
-type AuthPayload = {
-  access_token: string;
-  refresh_token?: string;
+type AdminProfile = {
+  email: string;
   emailVerified: boolean;
 };
 
-type MeResponse = {
-  email: string;
-  isSuperAdmin: boolean;
-};
+type MeResponse = AdminProfile & { isSuperAdmin: boolean };
 
 type AuthState = {
   token: string | null;
-  adminEmail: string | null;
+  admin: AdminProfile | null;
   isAuthenticated: boolean;
   profileResolved: boolean;
-  login: (email: string, password: string) => Promise<void>;
+  signInWithLink: (linkToken: string) => Promise<void>;
   logout: () => void;
 };
 
@@ -41,12 +38,12 @@ const AuthContext = createContext<AuthState | null>(null);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [token, setToken] = useState<string | null>(() => getAccessToken());
-  const [adminEmail, setAdminEmail] = useState<string | null>(null);
+  const [admin, setAdmin] = useState<AdminProfile | null>(null);
   const [profileResolved, setProfileResolved] = useState<boolean>(() => !getAccessToken());
 
   // Verify the token is for a superadmin. Every path that clears the token
-  // (logout, session-expired, the catch below) already resets adminEmail and
-  // profileResolved itself, and login/initial state mark the profile
+  // (logout, session-expired, the catch below) already resets admin and
+  // profileResolved itself, and sign-in/initial state mark the profile
   // unresolved, so this effect only needs to run the verification.
   useEffect(() => {
     if (!token) return;
@@ -59,17 +56,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           clearRefreshToken();
           if (!cancelled) {
             setToken(null);
-            setAdminEmail(null);
+            setAdmin(null);
           }
         } else if (!cancelled) {
-          setAdminEmail(me.email);
+          setAdmin({ email: me.email, emailVerified: me.emailVerified });
         }
       } catch {
         if (!cancelled) {
           clearAccessToken();
           clearRefreshToken();
           setToken(null);
-          setAdminEmail(null);
+          setAdmin(null);
         }
       } finally {
         if (!cancelled) setProfileResolved(true);
@@ -85,31 +82,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       clearAccessToken();
       clearRefreshToken();
       setToken(null);
-      setAdminEmail(null);
+      setAdmin(null);
       setProfileResolved(true);
     };
     window.addEventListener('auth:session-expired', handler);
     return () => window.removeEventListener('auth:session-expired', handler);
   }, []);
 
-  const login = useCallback(async (email: string, password: string) => {
-    const res = await fetch(`${requireApiBaseUrl()}/api/auth/login`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email, password }),
-    });
-    if (!res.ok) {
-      let message = res.statusText;
-      try {
-        const body = (await res.json()) as { message?: string };
-        if (typeof body.message === 'string') message = body.message;
-      } catch { /* empty */ }
-      throw new Error(message);
-    }
-    const data = (await res.json()) as AuthPayload;
-    setAccessToken(data.access_token);
-    if (data.refresh_token) setRefreshToken(data.refresh_token);
-    setToken(data.access_token);
+  const signInWithLink = useCallback(async (linkToken: string) => {
+    const tokens = await redeemSignInLink(linkToken);
+    setAccessToken(tokens.access_token);
+    setRefreshToken(tokens.refresh_token);
+    setToken(tokens.access_token);
     setProfileResolved(false);
   }, []);
 
@@ -127,13 +111,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     clearAccessToken();
     clearRefreshToken();
     setToken(null);
-    setAdminEmail(null);
+    setAdmin(null);
     setProfileResolved(true);
   }, []);
 
   const value = useMemo(
-    () => ({ token, adminEmail, isAuthenticated: !!token, profileResolved, login, logout }),
-    [token, adminEmail, profileResolved, login, logout],
+    () => ({ token, admin, isAuthenticated: !!token, profileResolved, signInWithLink, logout }),
+    [token, admin, profileResolved, signInWithLink, logout],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

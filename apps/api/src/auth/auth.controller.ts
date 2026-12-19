@@ -6,19 +6,17 @@ import {
   HttpCode,
   HttpStatus,
   Post,
-  Query,
   Req,
 } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 import type { Request } from 'express';
 import { PublicRoute } from '../common/decorators/public-route.decorator';
 import { AuthService } from './auth.service';
-import { ForgotPasswordDto } from './dto/forgot-password.dto';
-import { LoginDto } from './dto/login.dto';
+import { RedeemSignInLinkDto } from './dto/redeem-sign-in-link.dto';
 import { RefreshTokenDto } from './dto/refresh-token.dto';
-import { GoogleAuthDto } from './dto/google-auth.dto';
-import { RegisterDto } from './dto/register.dto';
-import { ResetPasswordDto } from './dto/reset-password.dto';
+import { RequestSignInLinkDto } from './dto/request-sign-in-link.dto';
+import { SignInLinkService } from './sign-in-link.service';
+
 type JwtRequestUser = {
   userId: string;
   email?: string;
@@ -30,54 +28,25 @@ const AUTH_THROTTLE = { default: { ttl: 60_000, limit: 10 } };
 
 @Controller('auth')
 export class AuthController {
-  constructor(private readonly auth: AuthService) {}
+  constructor(
+    private readonly auth: AuthService,
+    private readonly signInLinks: SignInLinkService,
+  ) {}
 
   @PublicRoute()
   @Throttle(AUTH_THROTTLE)
-  @Post('register')
-  register(@Body() dto: RegisterDto) {
-    return this.auth.register(dto);
-  }
-
-  @PublicRoute()
-  @Throttle(AUTH_THROTTLE)
-  @Post('login')
-  login(@Body() dto: LoginDto) {
-    return this.auth.login(dto);
+  @Post('sign-in-link')
+  @HttpCode(HttpStatus.ACCEPTED)
+  requestSignInLink(@Body() dto: RequestSignInLinkDto) {
+    return this.signInLinks.request(dto.email);
   }
 
   @PublicRoute()
   @Throttle(AUTH_THROTTLE)
-  @Post('google')
-  loginWithGoogle(@Body() dto: GoogleAuthDto) {
-    return this.auth.loginWithGoogle(dto.credential);
-  }
-
-  @PublicRoute()
-  @Get('verify-email')
-  verifyEmail(@Query('token') token: string) {
-    return this.auth.verifyEmailToken(token ?? '');
-  }
-
-  @Post('resend-verification')
-  resendVerification(@Req() req: Request & { user: JwtRequestUser }) {
-    return this.auth.resendVerificationEmail(req.user.userId);
-  }
-
-  @PublicRoute()
-  @Throttle(AUTH_THROTTLE)
-  @Post('forgot-password')
-  @HttpCode(HttpStatus.NO_CONTENT)
-  forgotPassword(@Body() dto: ForgotPasswordDto) {
-    return this.auth.forgotPassword(dto.email);
-  }
-
-  @PublicRoute()
-  @Throttle(AUTH_THROTTLE)
-  @Post('reset-password')
-  @HttpCode(HttpStatus.NO_CONTENT)
-  resetPassword(@Body() dto: ResetPasswordDto) {
-    return this.auth.resetPassword(dto.token, dto.password);
+  @Post('sign-in-link/redeem')
+  @HttpCode(HttpStatus.OK)
+  redeemSignInLink(@Body() dto: RedeemSignInLinkDto) {
+    return this.signInLinks.redeem(dto.token);
   }
 
   @Get('me')
@@ -99,6 +68,10 @@ export class AuthController {
     return this.auth.refresh(dto.refreshToken);
   }
 
+  // Public because the refresh token is the credential, and the access token
+  // has often expired by the time someone signs out.
+  @PublicRoute()
+  @Throttle(AUTH_THROTTLE)
   @Post('logout')
   @HttpCode(HttpStatus.NO_CONTENT)
   logout(@Body() dto: RefreshTokenDto) {

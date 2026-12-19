@@ -1,76 +1,83 @@
 import { useState } from 'react';
-import { Navigate, useNavigate } from 'react-router-dom';
-import { Button, Input, LogoMark } from '@repo/ui';
+import { Navigate } from 'react-router-dom';
+import { Button, Input } from '@repo/ui';
+import { AuthCard } from '@/components/AuthCard';
 import { useAuth } from '@/contexts/AuthContext';
 import { errorMessage } from '@/lib/api';
+import { requestSignInLink } from '@/lib/sign-in';
 
-export function LoginPage() {
-  const { login, isAuthenticated } = useAuth();
-  const navigate = useNavigate();
+function LinkSent({ email, onReset }: { email: string; onReset: () => void }) {
+  return (
+    <div className="space-y-4" role="status">
+      <div className="space-y-1.5 text-center">
+        <p className="font-medium">Check your email</p>
+        <p className="text-sm break-words text-muted-foreground">
+          If <span className="font-medium text-foreground">{email}</span> can sign in, a link is on its way. It
+          works once, for the next 15 minutes.
+        </p>
+      </div>
+      <Button variant="outline" className="h-11 w-full" onClick={onReset}>
+        Use a different email
+      </Button>
+    </div>
+  );
+}
+
+function EmailForm({ onSent }: { onSent: (email: string) => void }) {
   const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
   const [error, setError] = useState('');
-  const [loading, setLoading] = useState(false);
-
-  if (isAuthenticated) {
-    return <Navigate to="/orders" replace />;
-  }
+  const [sending, setSending] = useState(false);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError('');
-    setLoading(true);
+    setSending(true);
     try {
-      await login(email, password);
-      navigate('/orders', { replace: true });
+      await requestSignInLink(email);
+      onSent(email);
     } catch (err) {
-      setError(errorMessage(err, 'Login failed'));
-    } finally {
-      setLoading(false);
+      setError(errorMessage(err, 'We couldn’t send the link. Try again in a minute.'));
+      setSending(false);
     }
   }
 
   return (
-    <div className="flex h-dvh items-center justify-center bg-canvas-gradient p-4">
-      <div className="w-full max-w-sm space-y-6 rounded-2xl border border-border bg-card p-8 shadow-card">
-        <div className="flex flex-col items-center gap-2 text-center">
-          <LogoMark className="size-12" />
-          <h1 className="mt-1 font-display text-2xl font-semibold tracking-tight">Edoko Foods</h1>
-          <p className="text-sm text-muted-foreground">Sign in to manage your orders</p>
-        </div>
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <div className="space-y-1.5">
-            <label className="text-sm font-medium" htmlFor="email">
-              Email
-            </label>
-            <Input
-              id="email"
-              type="email"
-              autoComplete="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              required
-            />
-          </div>
-          <div className="space-y-1.5">
-            <label className="text-sm font-medium" htmlFor="password">
-              Password
-            </label>
-            <Input
-              id="password"
-              type="password"
-              autoComplete="current-password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              required
-            />
-          </div>
-          {error && <p className="text-sm text-destructive">{error}</p>}
-          <Button type="submit" className="w-full" disabled={loading}>
-            {loading ? 'Signing in…' : 'Sign in'}
-          </Button>
-        </form>
+    <form onSubmit={handleSubmit} className="space-y-4">
+      <div className="space-y-1.5">
+        <label className="text-sm font-medium" htmlFor="email">
+          Email
+        </label>
+        <Input
+          id="email"
+          type="email"
+          autoComplete="email"
+          className="h-11"
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          required
+        />
       </div>
-    </div>
+      {error && (
+        <p role="alert" className="text-sm text-destructive">
+          {error}
+        </p>
+      )}
+      <Button type="submit" className="h-11 w-full" disabled={sending}>
+        {sending ? 'Sending…' : 'Email me a sign-in link'}
+      </Button>
+    </form>
+  );
+}
+
+export function LoginPage() {
+  const { isAuthenticated } = useAuth();
+  const [sentTo, setSentTo] = useState<string | null>(null);
+
+  if (isAuthenticated) return <Navigate to="/dashboard" replace />;
+
+  return (
+    <AuthCard description="Sign in to manage your orders">
+      {sentTo ? <LinkSent email={sentTo} onReset={() => setSentTo(null)} /> : <EmailForm onSent={setSentTo} />}
+    </AuthCard>
   );
 }

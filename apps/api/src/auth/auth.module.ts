@@ -4,10 +4,11 @@ import { JwtModule } from '@nestjs/jwt';
 import { PassportModule } from '@nestjs/passport';
 import type { SignOptions } from 'jsonwebtoken';
 import { EmailModule } from '../email/email.module';
+import { AdminAllowlist } from './admin-allowlist';
 import { AuthController } from './auth.controller';
 import { AuthService } from './auth.service';
-import { GoogleIdTokenVerifier } from './google-id-token.verifier';
 import { JwtStrategy } from './jwt.strategy';
+import { SignInLinkService } from './sign-in-link.service';
 
 @Module({
   imports: [
@@ -37,7 +38,7 @@ import { JwtStrategy } from './jwt.strategy';
     }),
   ],
   controllers: [AuthController],
-  providers: [AuthService, GoogleIdTokenVerifier, JwtStrategy],
+  providers: [AdminAllowlist, AuthService, JwtStrategy, SignInLinkService],
   exports: [AuthService, JwtModule],
 })
 export class AuthModule {}

@@ -124,6 +124,21 @@ export function errorMessage(err: unknown, fallback: string): string {
   return err instanceof Error ? err.message : fallback;
 }
 
+/** POST without a session, for the sign-in endpoints. */
+export async function publicPost<T>(path: string, body: unknown): Promise<T> {
+  const res = await fetch(`${requireApiBaseUrl()}${path}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+  if (res.status === 429) {
+    throw new Error('Too many attempts. Wait a minute, then try again.');
+  }
+  if (!res.ok) throw new Error(await parseError(res));
+  const text = await res.text();
+  return (text ? JSON.parse(text) : undefined) as T;
+}
+
 export async function adminFetch<T>(
   path: string,
   init?: RequestInit,

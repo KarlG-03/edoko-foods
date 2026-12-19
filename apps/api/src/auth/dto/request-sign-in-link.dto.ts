@@ -1,6 +1,6 @@
 import { IsEmail, MaxLength } from 'class-validator';
 
-export class ForgotPasswordDto {
+export class RequestSignInLinkDto {
   @IsEmail()
   @MaxLength(320)
   email!: string;
